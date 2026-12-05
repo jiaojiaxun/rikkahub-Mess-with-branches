@@ -1,0 +1,60 @@
+name: Build iOS26 APK
+
+on:
+  push:
+    branches:
+      - agent-2.4.14-final-public
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37.0" || sdkmanager "platforms;android-37"
+          sdkmanager "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Apply iOS26 patch
+        run: |
+          base64 -d ios26-liquid-glass.patch.gz.b64 | gunzip > /tmp/ios26.patch
+          git apply --whitespace=nowarn /tmp/ios26.patch
+
+      - name: Build web UI
+        working-directory: web-ui
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Assemble release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-configuration-cache --no-parallel \
+            -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RikkaHub-r8-21-ios26
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
