@@ -34,7 +34,6 @@ jobs:
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME" || true
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
           echo "== submodules =="
@@ -48,6 +47,14 @@ jobs:
             yes | "$SDKM" --licenses > /dev/null || true
             "$SDKM" --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1" || true
           fi
+
+          echo "== install bun =="
+          export BUN_INSTALL="$HOME/.bun"
+          export PATH="$BUN_INSTALL/bin:$PATH"
+          if ! command -v bun > /dev/null 2>&1; then
+            curl -fsSL https://bun.sh/install | bash
+          fi
+          bun --version
 
           echo "== apply ios26 patch =="
           base64 -d ios26-liquid-glass.patch.gz.b64 | gunzip > /tmp/ios26.patch
