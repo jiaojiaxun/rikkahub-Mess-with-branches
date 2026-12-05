@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ios26-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -27,6 +31,7 @@ jobs:
 
       - name: Build
         run: |
+          set -euo pipefail
           exec > >(tee ci-build.log) 2>&1
           set -x
 
@@ -58,6 +63,7 @@ jobs:
 
           echo "== apply ios26 patch =="
           base64 -d ios26-liquid-glass.patch.gz.b64 | gunzip > /tmp/ios26.patch
+          git apply --check --whitespace=nowarn /tmp/ios26.patch
           git apply --whitespace=nowarn /tmp/ios26.patch
 
           echo "== build web ui =="
@@ -79,10 +85,10 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      - name: Push build log
+      - name: Upload build log
         if: always()
-        run: |
-          touch ci-build.log
-          git add -f ci-build.log
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "ci: build log [skip ci]" || true
-          git push origin HEAD:agent-2.4.14-final-public || true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-build-log
+          path: ci-build.log
+          if-no-files-found: ignore
