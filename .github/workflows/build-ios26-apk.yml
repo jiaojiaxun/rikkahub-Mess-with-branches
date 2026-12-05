@@ -6,15 +6,17 @@ on:
       - agent-2.4.14-final-public
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive
           fetch-depth: 1
 
       - name: Set up JDK 21
@@ -26,35 +28,35 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install SDK packages
+      - name: Build
         run: |
+          set -x
+          exec > >(tee ci-build.log) 2>&1
+          git submodule update --init --recursive --depth 1
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37.0" || sdkmanager "platforms;android-37"
-          sdkmanager "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Apply iOS26 patch
-        run: |
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1" || true
           base64 -d ios26-liquid-glass.patch.gz.b64 | gunzip > /tmp/ios26.patch
           git apply --whitespace=nowarn /tmp/ios26.patch
-
-      - name: Build web UI
-        working-directory: web-ui
-        run: |
+          cd web-ui
           bun install --frozen-lockfile
           bun run build
-
-      - name: Assemble release APK
-        run: |
+          cd ..
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-configuration-cache --no-parallel \
             -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintRelease
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: RikkaHub-r8-21-ios26
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Push build log
+        if: always()
+        run: |
+          touch ci-build.log
+          git add -f ci-build.log
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "ci: build log [skip ci]" || true
+          git push origin HEAD:agent-2.4.14-final-public || true
