@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,22 +25,41 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Build
         run: |
-          set -x
           exec > >(tee ci-build.log) 2>&1
-          git submodule update --init --recursive --depth 1
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1" || true
+          set -x
+
+          echo "== locate android sdk =="
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || true
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+          echo "== submodules =="
+          git submodule update --init --recursive
+
+          echo "== sdk packages =="
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager || true)"; fi
+          echo "SDKM=$SDKM"
+          if [ -n "$SDKM" ] && [ -x "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1" || true
+          fi
+
+          echo "== apply ios26 patch =="
           base64 -d ios26-liquid-glass.patch.gz.b64 | gunzip > /tmp/ios26.patch
           git apply --whitespace=nowarn /tmp/ios26.patch
+
+          echo "== build web ui =="
           cd web-ui
           bun install --frozen-lockfile
           bun run build
           cd ..
+
+          echo "== gradle assembleRelease =="
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-configuration-cache --no-parallel \
             -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintRelease
