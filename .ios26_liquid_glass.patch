@@ -1,0 +1,1452 @@
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatInput.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatInput.kt
+index 54dd7d4..eb3f291 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatInput.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatInput.kt
+@@ -126,6 +126,7 @@ import me.rerere.rikkahub.ui.context.LocalASRState
+ import me.rerere.rikkahub.ui.context.LocalSettings
+ import me.rerere.rikkahub.ui.context.LocalToaster
+ import me.rerere.rikkahub.ui.hooks.ChatInputState
++import me.rerere.rikkahub.ui.theme.liquidGlass
+ import me.rerere.rikkahub.utils.SoundEffectPlayer
+ import org.koin.compose.koinInject
+ import kotlin.math.roundToInt
+@@ -173,8 +174,14 @@ fun ChatInput(
+     val imeAnimationSource = WindowInsets.imeAnimationSource
+     val imeAnimationTarget = WindowInsets.imeAnimationTarget
+     val imeTargetVisible = imeAnimationTarget.getBottom(LocalDensity.current) > 0
+-    val containerShape = RoundedCornerShape(28.dp) // rhDshComposer319
+-
++    val containerShape = if (imeVisible) {
++        MaterialTheme.shapes.largeIncreased.copy(
++            bottomStart = CornerSize(0.dp),
++            bottomEnd = CornerSize(0.dp),
++        )
++    } else {
++        MaterialTheme.shapes.largeIncreased
++    }
+     fun sendMessage() {
+         focusManager.clearFocus(force = true)
+         keyboardController?.hide()
+@@ -229,21 +236,14 @@ fun ChatInput(
+                 .padding(bottom = if (imeVisible) 0.dp else 8.dp),
+             verticalArrangement = Arrangement.spacedBy(8.dp)
+         ) {
+-            Surface(
++            // iOS 26：输入区是一块悬浮的液态玻璃胶囊，键盘上方会贴边
++            Box(
+                 modifier = Modifier
+                     .fillMaxWidth()
+-                    .clip(containerShape)
+-                    .then(
+-                        if (settings.displaySetting.enableBlurEffect) Modifier.hazeBlur(
+-                            input = HazeInput.Sources(hazeState),
+-                            style = inputHazeStyle,
+-                        )
+-                        else Modifier
++                    .liquidGlass(
++                        hazeState = if (settings.displaySetting.enableBlurEffect) hazeState else null,
++                        shape = containerShape,
+                     ),
+-                shape = containerShape,
+-                tonalElevation = 0.dp,
+-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+-                color = if (settings.displaySetting.enableBlurEffect) Color.Transparent else hazeTintColor,
+             ) {
+                 Column(
+                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 0.dp), // rhDshComposer319
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
+index 32e25a2..8a98a9e 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
+@@ -431,7 +431,9 @@ private fun MessagePartsBlock(
+                         loading = loading,
+                         forceExpanded = hasPendingApproval,
+                         cardColors = CardDefaults.cardColors(
+-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.displaySetting.bubbleOpacity),
++                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
++                                alpha = settings.displaySetting.bubbleOpacity * if (settings.themeId == "ios") 0.5f else 1f,
++                            ),
+                         ),
+                     ) { step ->
+                         when (step) {
+@@ -495,11 +497,22 @@ private fun MessagePartsBlock(
+                             if (role == MessageRole.USER) {
+                                 Surface(
+                                     modifier = Modifier.animateContentSize(),
+-                                    shape = RoundedCornerShape(16.dp),
+-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = settings.displaySetting.bubbleOpacity),
++                                    shape = RoundedCornerShape(
++                                        topStart = 18.dp,
++                                        topEnd = 18.dp,
++                                        bottomEnd = 6.dp,
++                                        bottomStart = 18.dp,
++                                    ),
++                                    color = MaterialTheme.colorScheme.primary.copy(alpha = settings.displaySetting.bubbleOpacity),
++                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                     onClick = { onUserMessageClick?.invoke() },
+                                 ) {
+-                                    Column(modifier = Modifier.padding(8.dp)) {
++                                    Column(
++                                        modifier = Modifier.padding(
++                                            horizontal = 14.dp,
++                                            vertical = 9.dp,
++                                        )
++                                    ) {
+                                         CollapsibleUserText(
+                                     text = part.text,
+                                     enabled = settings.displaySetting.collapseLongUserMessage,
+@@ -521,10 +534,22 @@ private fun MessagePartsBlock(
+                                 if (settings.displaySetting.showAssistantBubble) {
+                                     Surface(
+                                         modifier = Modifier.animateContentSize(),
+-                                        shape = RoundedCornerShape(16.dp),
+-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.displaySetting.bubbleOpacity),
++                                        shape = RoundedCornerShape(
++                                            topStart = 18.dp,
++                                            topEnd = 18.dp,
++                                            bottomEnd = 18.dp,
++                                            bottomStart = 6.dp,
++                                        ),
++                                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
++                                            alpha = settings.displaySetting.bubbleOpacity * if (settings.themeId == "ios") 0.5f else 1f,
++                                        ),
+                                     ) {
+-                                        Column(modifier = Modifier.padding(8.dp)) {
++                                        Column(
++                                            modifier = Modifier.padding(
++                                                horizontal = 14.dp,
++                                                vertical = 9.dp,
++                                            )
++                                        ) {
+                                             MarkdownBlock(
+                                                 content = rhShownText.replaceRegexes( // rhSmoothStream285
+                                                     assistant = assistant,
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/ui/CardGroup.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/ui/CardGroup.kt
+index 866c478..0d2b0bf 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/ui/CardGroup.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/ui/CardGroup.kt
+@@ -1,42 +1,57 @@
+ package me.rerere.rikkahub.ui.components.ui
+ 
+-import androidx.compose.animation.core.animateDpAsState
++import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.LocalIndication
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.interaction.MutableInteractionSource
+-import androidx.compose.foundation.interaction.collectIsPressedAsState
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.material3.Icon
+ import androidx.compose.material3.LargeFlexibleTopAppBar
+ import androidx.compose.material3.ListItem
+ import androidx.compose.material3.ListItemColors
+-import androidx.compose.material3.LocalContentColor
++import androidx.compose.material3.ListItemDefaults
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.ProvideTextStyle
+ import androidx.compose.material3.Scaffold
+ import androidx.compose.material3.Text
+-import androidx.compose.material3.TopAppBar
++import androidx.compose.material3.Surface
+ import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.CompositionLocalProvider
+-import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
+ import androidx.compose.ui.util.fastForEachIndexed
++import me.rerere.hugeicons.HugeIcons
++import me.rerere.hugeicons.stroke.ArrowRight01
+ import me.rerere.rikkahub.ui.theme.CustomColors
++import me.rerere.rikkahub.ui.theme.IosMetrics
++import me.rerere.rikkahub.ui.theme.IosRadius
++import me.rerere.rikkahub.ui.theme.liquidGlass
++import me.rerere.rikkahub.ui.theme.LocalDarkMode
+ 
+-private val CardGroupCorner = 20.dp
+-private val CardGroupItemSpacing = 2.dp
+-private val CardGroupInnerCorner = 4.dp
+-
++/**
++ * iOS「Inset Grouped List」（内嵌分组列表）。
++ *
++ * HIG 里的 Settings 样式由三部分组成：
++ *  1. 页面底色 systemGroupedBackground
++ *  2. 一个 10pt 圆角的白色卡片把所有行包在一起
++ *  3. 行与行之间是一条从左侧 16pt 开始、0.5pt 的分隔线（不贯穿整行）
++ *
++ * 可点击的行右侧自动补一个 systemGray 的 chevron，这是 iOS 导航列表最直观的特征。
++ */
+ private data class CardGroupItem(
+     val onClick: (() -> Unit)?,
+     val modifier: Modifier,
+@@ -99,48 +114,56 @@ private fun CardGroupListItem(
+     count: Int,
+     index: Int,
+ ) {
+-    val isFirst = index == 0
+-    val isLast = index == count - 1
+-
+     val interactionSource = remember { MutableInteractionSource() }
+-    val isPressed by interactionSource.collectIsPressedAsState()
+-
+-    val topCorner by animateDpAsState(
+-        targetValue = if (isPressed || count == 1 || isFirst) CardGroupCorner else CardGroupInnerCorner,
+-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+-    )
+-    val bottomCorner by animateDpAsState(
+-        targetValue = if (isPressed || count == 1 || isLast) CardGroupCorner else CardGroupInnerCorner,
+-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+-    )
+ 
+-    ListItem(
+-        headlineContent = item.headlineContent,
+-        modifier = item.modifier
+-            .fillMaxWidth()
+-            .clip(
+-                RoundedCornerShape(
+-                    topStart = topCorner,
+-                    topEnd = topCorner,
+-                    bottomStart = bottomCorner,
+-                    bottomEnd = bottomCorner,
+-                )
++    Column(modifier = Modifier.fillMaxWidth()) {
++        if (index > 0) {
++            // iOS 分隔线：0.5pt，左侧让出 16pt（有图标时与文字对齐）
++            HorizontalDivider(
++                modifier = Modifier.padding(
++                    start = if (item.leadingContent != null) 56.dp else IosMetrics.separatorInset
++                ),
++                thickness = 0.5.dp,
++                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+             )
+-            .then(
+-                if (item.onClick != null) {
+-                    Modifier.clickable(
+-                        interactionSource = interactionSource,
+-                        indication = LocalIndication.current,
+-                        onClick = item.onClick,
+-                    )
+-                } else Modifier
++        }
++        ListItem(
++            headlineContent = item.headlineContent,
++            modifier = item.modifier
++                .fillMaxWidth()
++                .heightIn(min = IosMetrics.rowMinHeight)
++                .then(
++                    if (item.onClick != null) {
++                        Modifier.clickable(
++                            interactionSource = interactionSource,
++                            indication = LocalIndication.current,
++                            onClick = item.onClick,
++                        )
++                    } else Modifier
++                ),
++            overlineContent = item.overlineContent,
++            supportingContent = item.supportingContent,
++            leadingContent = item.leadingContent,
++            trailingContent = when {
++                item.trailingContent != null -> item.trailingContent
++                // 可点击但没有自定义 trailing 的行，补 iOS chevron
++                item.onClick != null -> {
++                    {
++                        Icon(
++                            imageVector = HugeIcons.ArrowRight01,
++                            contentDescription = null,
++                            tint = MaterialTheme.colorScheme.outline,
++                            modifier = Modifier.size(18.dp),
++                        )
++                    }
++                }
++                else -> null
++            },
++            colors = item.colors ?: ListItemDefaults.colors(
++                containerColor = androidx.compose.ui.graphics.Color.Transparent
+             ),
+-        overlineContent = item.overlineContent,
+-        supportingContent = item.supportingContent,
+-        leadingContent = item.leadingContent,
+-        trailingContent = item.trailingContent,
+-        colors = item.colors ?: CustomColors.listItemColors,
+-    )
++        )
++    }
+ }
+ 
+ @Composable
+@@ -161,19 +184,39 @@ fun CardGroup(
+ 
+     Column(modifier = modifier) {
+         if (title != null) {
+-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+-                ProvideTextStyle(MaterialTheme.typography.titleSmallEmphasized) {
+-                    Box(modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) {
++            // iOS 分组标题：13pt、systemGray、全大写（Settings 的 "GENERAL" 样式）
++            ProvideTextStyle(
++                MaterialTheme.typography.labelMedium.copy(
++                    letterSpacing = 0.6.sp,
++                )
++            ) {
++                Box(
++                    modifier = Modifier.padding(
++                        start = 16.dp,
++                        top = 16.dp,
++                        bottom = 8.dp,
++                    )
++                ) {
++                    androidx.compose.runtime.CompositionLocalProvider(
++                        androidx.compose.material3.LocalContentColor provides
++                            MaterialTheme.colorScheme.onSurfaceVariant
++                    ) {
+                         title()
+                     }
+                 }
+             }
+         }
+-        val count = scope.items.size
+-        scope.items.fastForEachIndexed { index, item ->
+-            CardGroupListItem(item = item, count = count, index = index)
+-            if (index != count - 1) {
+-                Spacer(modifier = Modifier.height(CardGroupItemSpacing))
++        // iOS 26：分组列表是一整块悬浮的液态玻璃卡片
++        Box(
++            modifier = Modifier
++                .fillMaxWidth()
++                .liquidGlass(shape = RoundedCornerShape(IosRadius.card)),
++        ) {
++            Column(modifier = Modifier.fillMaxWidth()) {
++                val count = scope.items.size
++                scope.items.fastForEachIndexed { index, item ->
++                    CardGroupListItem(item = item, count = count, index = index)
++                }
+             }
+         }
+     }
+@@ -191,7 +234,7 @@ private fun CardGroupPreview() {
+                 colors = CustomColors.topBarColors,
+             )
+         },
+-        containerColor = CustomColors.topBarColors.containerColor,
++        containerColor = MaterialTheme.colorScheme.background,
+     ) { innerPadding ->
+         Column(
+             modifier = Modifier
+@@ -200,7 +243,7 @@ private fun CardGroupPreview() {
+         ) {
+             CardGroup(
+                 modifier = Modifier.padding(horizontal = 16.dp),
+-                title = { Text("About") },
++                title = { Text("ABOUT") },
+             ) {
+                 item(
+                     headlineContent = { Text("第一项") },
+@@ -212,7 +255,6 @@ private fun CardGroupPreview() {
+                 item(
+                     onClick = {},
+                     headlineContent = { Text("第三项") },
+-                    trailingContent = { Text("→") },
+                 )
+             }
+         }
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/ui/ConfirmDialog.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/ui/ConfirmDialog.kt
+index e1fe19b..030e75f 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/ui/ConfirmDialog.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/ui/ConfirmDialog.kt
+@@ -1,10 +1,39 @@
+ package me.rerere.rikkahub.ui.components.ui
+ 
+-import androidx.compose.material3.AlertDialog
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.HorizontalDivider
++import androidx.compose.material3.LocalContentColor
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
++import androidx.compose.material3.VerticalDivider
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.window.Dialog
+ 
++/**
++ * iOS 的 Alert（UIAlertController .alert 样式）：
++ *
++ * - 固定 270pt 宽、14pt 圆角
++ * - 标题 17pt Semibold 居中，正文 13pt 居中
++ * - 按钮横向平分，之间是 0.5pt 的 hairline，文字统一 systemBlue
++ *
++ * 这是 HIG 里最容易被一眼认出来的控件之一。
++ */
+ @Composable
+ fun RikkaConfirmDialog(
+     show: Boolean,
+@@ -19,19 +48,86 @@ fun RikkaConfirmDialog(
+         return
+     }
+ 
+-    AlertDialog(
+-        onDismissRequest = onDismiss,
+-        title = { Text(title) },
+-        text = text,
+-        confirmButton = {
+-            TextButton(onClick = onConfirm) {
+-                Text(confirmText)
+-            }
+-        },
+-        dismissButton = {
+-            TextButton(onClick = onDismiss) {
+-                Text(dismissText)
++    Dialog(onDismissRequest = onDismiss) {
++        Surface(
++            // iOS 26：弹窗是毛玻璃圆角卡片，边缘有一圈高光
++            shape = RoundedCornerShape(26.dp),
++            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
++            tonalElevation = 0.dp,
++            shadowElevation = 28.dp,
++            border = androidx.compose.foundation.BorderStroke(
++                1.dp,
++                me.rerere.rikkahub.ui.theme.glassBorderBrush(),
++            ),
++        ) {
++            Column(modifier = Modifier.width(270.dp)) {
++                Column(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .padding(horizontal = 16.dp)
++                        .padding(top = 19.dp, bottom = 16.dp),
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                ) {
++                    Text(
++                        text = title,
++                        style = MaterialTheme.typography.titleMedium,
++                        textAlign = TextAlign.Center,
++                    )
++                    Spacer(modifier = Modifier.height(4.dp))
++                    CompositionLocalProvider(
++                        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
++                    ) {
++                        Box(modifier = Modifier.fillMaxWidth()) {
++                            androidx.compose.runtime.CompositionLocalProvider(
++                                LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
++                            ) {
++                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
++                                    text()
++                                }
++                            }
++                        }
++                    }
++                }
++                HorizontalDivider(
++                    thickness = 0.5.dp,
++                    color = MaterialTheme.colorScheme.outlineVariant,
++                )
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .heightIn(min = 44.dp),
++                ) {
++                    TextButton(
++                        onClick = onDismiss,
++                        modifier = Modifier
++                            .weight(1f)
++                            .heightIn(min = 44.dp),
++                    ) {
++                        Text(
++                            text = dismissText,
++                            style = MaterialTheme.typography.bodyLarge,
++                        )
++                    }
++                    VerticalDivider(
++                        thickness = 0.5.dp,
++                        color = MaterialTheme.colorScheme.outlineVariant,
++                        modifier = Modifier.height(44.dp),
++                    )
++                    TextButton(
++                        onClick = onConfirm,
++                        modifier = Modifier
++                            .weight(1f)
++                            .heightIn(min = 44.dp),
++                    ) {
++                        Text(
++                            text = confirmText,
++                            style = MaterialTheme.typography.bodyLarge.copy(
++                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
++                            ),
++                        )
++                    }
++                }
+             }
+         }
+-    )
++    }
+ }
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/ui/Switch.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/ui/Switch.kt
+index 26fc3d2..3f3951c 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/ui/Switch.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/ui/Switch.kt
+@@ -1,7 +1,7 @@
+ package me.rerere.rikkahub.ui.components.ui
+ 
+ import androidx.compose.animation.core.animateDpAsState
+-import androidx.compose.animation.core.tween
++import androidx.compose.animation.core.spring
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.selection.toggleable
+ import androidx.compose.ui.semantics.Role
+@@ -43,30 +43,32 @@ fun Switch(
+     modifier: Modifier = Modifier,
+     size: SwitchSize = SwitchSize.Medium,
+     enabled: Boolean = true,
+-    trackColor: Color = MaterialTheme.colorScheme.primary,
++    // HIG：开启态是 systemGreen（34C759），不是强调蓝
++    trackColor: Color = MaterialTheme.colorScheme.tertiary,
+     trackColorUnchecked: Color = MaterialTheme.colorScheme.surfaceVariant,
+-    thumbColor: Color = MaterialTheme.colorScheme.onPrimary,
+-    thumbColorUnchecked: Color = MaterialTheme.colorScheme.outline
++    thumbColor: Color = Color.White,
++    thumbColorUnchecked: Color = Color.White
+ ) {
+     val dimensions = when (size) {
+         SwitchSize.Small -> SwitchDimensions(
+-            trackWidth = 36.dp,
+-            trackHeight = 20.dp,
+-            thumbSize = 16.dp,
++            trackWidth = 40.dp,
++            trackHeight = 24.dp,
++            thumbSize = 20.dp,
+             thumbPadding = 2.dp
+         )
+ 
++        // iOS UISwitch 的标准尺寸：51 × 31，滑块 27
+         SwitchSize.Medium -> SwitchDimensions(
+-            trackWidth = 44.dp,
+-            trackHeight = 24.dp,
+-            thumbSize = 20.dp,
++            trackWidth = 51.dp,
++            trackHeight = 31.dp,
++            thumbSize = 27.dp,
+             thumbPadding = 2.dp
+         )
+ 
+         SwitchSize.Large -> SwitchDimensions(
+-            trackWidth = 52.dp,
+-            trackHeight = 28.dp,
+-            thumbSize = 24.dp,
++            trackWidth = 58.dp,
++            trackHeight = 36.dp,
++            thumbSize = 31.dp,
+             thumbPadding = 2.dp
+         )
+     }
+@@ -77,7 +79,8 @@ fun Switch(
+         } else {
+             0.dp
+         },
+-        animationSpec = tween(durationMillis = 150),
++        // iOS 的开关是短弹簧，不是线性 tween
++        animationSpec = spring(dampingRatio = 0.82f, stiffness = 620f),
+         label = "thumbOffset"
+     )
+ 
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/Background.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/Background.kt
+index b874399..2c00cfb 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/Background.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/Background.kt
+@@ -47,5 +47,8 @@ fun AssistantBackground(setting: Settings, modifier: Modifier) {
+                     )
+             )
+         }
++    } else if (setting.themeId == "ios") {
++        // iOS 26：没有自定义背景时铺一层柔和色斑壁纸，给液态玻璃提供折射源
++        me.rerere.rikkahub.ui.theme.LiquidGlassBackground(modifier = modifier)
+     }
+ }
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt
+index e1248e0..fcb40a5 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt
+@@ -192,14 +192,20 @@ fun ChatDrawerContent(
+         }
+     }
+ 
++    // iOS 26：抽屉也是一块从左侧滑出的玻璃面板
+     ModalDrawerSheet(
+         modifier = Modifier
+             .width(300.dp)
+             .border(
+                 width = 1.dp,
+                 color = Color.White.copy(alpha = 0.2f), // rhDrawerPolish
+-                shape = RoundedCornerShape(16.dp),
+-            )
++                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
++            ),
++        drawerShape = androidx.compose.foundation.shape.RoundedCornerShape(
++            topEnd = 28.dp,
++            bottomEnd = 28.dp,
++        ),
++        drawerContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+     ) {
+         Column(
+             modifier = Modifier.padding(8.dp),
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt
+index c5c267b..6292350 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt
+@@ -258,8 +258,9 @@ private fun ConversationItem(
+     val children by childrenFlow.collectAsState(initial = emptyList())
+     val hasChildren = children.isNotEmpty()
+     
++    // iOS 列表的选中态：不是整颗胶囊，而是 10pt 圆角的 systemBlue 12% 高亮
+     val backgroundColor = if (selected) {
+-        MaterialTheme.colorScheme.surfaceColorAtElevation(8.dp)
++        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+     } else {
+         Color.Transparent
+     }
+@@ -268,7 +269,7 @@ private fun ConversationItem(
+     }
+     Box(
+         modifier = modifier
+-            .clip(RoundedCornerShape(50f))
++            .clip(RoundedCornerShape(10.dp))
+             .combinedClickable(
+                 interactionSource = interactionSource,
+                 indication = LocalIndication.current,
+@@ -282,12 +283,13 @@ private fun ConversationItem(
+         Row(
+             modifier = Modifier
+                 .fillMaxWidth()
+-                .padding(horizontal = 12.dp, vertical = 6.dp),
++                .padding(horizontal = 12.dp, vertical = 9.dp),
+             verticalAlignment = Alignment.CenterVertically
+         ) {
+             Text(
+                 text = conversation.title.ifBlank { stringResource(id = R.string.chat_page_new_message) },
+                 maxLines = 1,
++                style = MaterialTheme.typography.bodyLarge,
+                 overflow = TextOverflow.Ellipsis
+             )
+             Spacer(Modifier.weight(1f))
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPage.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPage.kt
+index 22c7544..dfc64e2 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPage.kt
+@@ -91,6 +91,7 @@ import me.rerere.rikkahub.ui.context.Navigator
+ import me.rerere.rikkahub.ui.hooks.rememberColorMode
+ import me.rerere.rikkahub.ui.theme.ColorMode
+ import me.rerere.rikkahub.ui.theme.CustomColors
++import me.rerere.rikkahub.ui.theme.liquidGlassWallpaper
+ import me.rerere.rikkahub.utils.joinQQGroup
+ import me.rerere.rikkahub.utils.openUrl
+ import me.rerere.rikkahub.utils.plus
+@@ -108,7 +109,11 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
+         topBar = {
+             LargeFlexibleTopAppBar(
+                 title = {
+-                    Text(text = stringResource(R.string.settings))
++                    // iOS Large Title：34pt Bold
++                    Text(
++                        text = stringResource(R.string.settings),
++                        style = MaterialTheme.typography.displaySmall,
++                    )
+                 },
+                 navigationIcon = {
+                     BackButton()
+@@ -119,7 +124,11 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
+                             navController.navigate(Screen.SettingsSearch)
+                         }
+                     ) {
+-                        Icon(HugeIcons.GlobalSearch, stringResource(R.string.accessibility_search))
++                        Icon(
++                            HugeIcons.GlobalSearch,
++                            stringResource(R.string.accessibility_search),
++                            tint = MaterialTheme.colorScheme.primary,
++                        )
+                     }
+                     if(settings.developerMode) {
+                         IconButton(
+@@ -127,16 +136,37 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
+                                 navController.navigate(Screen.Developer)
+                             }
+                         ) {
+-                            Icon(HugeIcons.Developer, stringResource(R.string.accessibility_developer_options))
++                            Icon(
++                                HugeIcons.Developer,
++                                stringResource(R.string.accessibility_developer_options),
++                                tint = MaterialTheme.colorScheme.primary,
++                            )
+                         }
+                     }
+                 },
+                 scrollBehavior = scrollBehavior,
+-                colors = CustomColors.topBarColors
++                // iOS 26：大标题区和内容同底，避免「上灰下白」的硬分层；
++                // 滚动时只靠内容自身淡出，不加颜色带。
++                colors = if (settings.themeId == "ios") {
++                    TopAppBarDefaults.topAppBarColors(
++                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
++                        scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
++                    )
++                } else {
++                    CustomColors.topBarColors
++                }
+             )
+         },
+-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+-        containerColor = CustomColors.topBarColors.containerColor
++        modifier = Modifier
++            .nestedScroll(scrollBehavior.nestedScrollConnection)
++            .then(
++                if (settings.themeId == "ios") Modifier.liquidGlassWallpaper() else Modifier
++            ),
++        containerColor = if (settings.themeId == "ios") {
++            androidx.compose.ui.graphics.Color.Transparent
++        } else {
++            CustomColors.topBarColors.containerColor
++        }
+     ) { innerPadding ->
+         // NOTE: SettingsSearchIndex.kt keeps a hand-written mirror of the rows below for the
+         // settings search page. Add/remove/rename a row here -> update that file too.
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/Color.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/Color.kt
+index 7c8ed85..7b4676c 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/theme/Color.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/Color.kt
+@@ -172,20 +172,23 @@ fun darkExtendColors(): ExtendColors = ExtendColors(
+ object CustomColors {
+     var black = false
+ 
++    /**
++     * HIG：导航栏不使用阴影和 elevation，和页面底色一致；
++     * 滚动时只靠一条 hairlines 分隔，而不是变色。
++     */
+     val topBarColors: TopAppBarColors
+-        @Composable get() {
+-            return if (!LocalDarkMode.current) TopAppBarDefaults.topAppBarColors(
+-                containerColor = colorScheme.surfaceContainer,
+-                scrolledContainerColor = colorScheme.surfaceContainer
+-            ) else TopAppBarDefaults.topAppBarColors()
+-        }
++        @Composable get() = TopAppBarDefaults.topAppBarColors(
++            containerColor = colorScheme.background,
++            scrolledContainerColor = colorScheme.background,
++        )
+ 
++    /** iOS「分组卡片」= secondarySystemGroupedBackground（纯白 / #1C1C1E） */
+     val cardColors: CardColors
+-        @Composable get() = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer)
++        @Composable get() = CardDefaults.cardColors(containerColor = colorScheme.surface)
+ 
+     val cardColorsOnSurfaceContainer: CardColors
+-        @Composable get() = CardDefaults.cardColors(containerColor = colorScheme.surfaceBright)
++        @Composable get() = CardDefaults.cardColors(containerColor = colorScheme.surface)
+ 
+     val listItemColors: ListItemColors
+-        @Composable get() = ListItemDefaults.colors(containerColor = colorScheme.surfaceBright)
++        @Composable get() = ListItemDefaults.colors(containerColor = colorScheme.surface)
+ }
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/Glass.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/Glass.kt
+new file mode 100644
+index 0000000..ee72148
+--- /dev/null
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/Glass.kt
+@@ -0,0 +1,137 @@
++package me.rerere.rikkahub.ui.theme
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.shadow
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import dev.chrisbanes.haze.HazeInput
++import dev.chrisbanes.haze.HazeState
++import dev.chrisbanes.haze.blur.HazeBlurStyle
++import dev.chrisbanes.haze.blur.hazeBlur
++import dev.chrisbanes.haze.blur.material3.Material3
++
++/**
++ * iOS 26 —— Liquid Glass 设计语言。
++ *
++ * Apple 在 iOS 26 里把界面材质从「实色卡片」换成了「液态玻璃」：
++ *  - 会折射并模糊后面内容的半透明材质（blur + 轻微色彩提亮）
++ *  - 玻璃边缘有一圈高光描边（specular highlight），底部有一层柔和阴影
++ *  - 控件是悬浮的，形状高度圆润（胶囊 / 同心圆角），并和背景有明显层次
++ *
++ * 这里用 Haze 的实时模糊 + 渐变描边复刻这套材质。所有数值都是设计 token，
++ * 组件只引用 token，不各写一套。
++ */
++object LiquidGlass {
++    /** 玻璃模糊半径 */
++    val blurRadius = 32.dp
++
++    /** 导航栏 / 工具条 */
++    val barRadius = 28.dp
++
++    /** 卡片 / 分组列表：iOS 26 的同心圆角更大 */
++    val cardRadius = 26.dp
++
++    /** 输入胶囊 */
++    val fieldRadius = 26.dp
++
++    /** 弹窗 */
++    val dialogRadius = 26.dp
++
++    /** 高光描边的亮度 */
++    const val highlightAlpha = 0.40f
++}
++
++/** 玻璃底色：浅色是暖白，深色是带一点灰的碳黑。 */
++@Composable
++fun glassTint(dark: Boolean = LocalDarkMode.current): Color {
++    return if (dark) {
++        Color(0xFF1C1C1E).copy(alpha = 0.55f)
++    } else {
++        Color.White.copy(alpha = 0.55f)
++    }
++}
++
++/** 玻璃边缘的高光描边：左上偏白，右下几乎透明，模拟反光。 */
++@Composable
++fun glassBorderBrush(dark: Boolean = LocalDarkMode.current): Brush {
++    return if (dark) {
++        Brush.linearGradient(
++            colors = listOf(
++                Color.White.copy(alpha = 0.22f),
++                Color.White.copy(alpha = 0.03f),
++            )
++        )
++    } else {
++        Brush.linearGradient(
++            colors = listOf(
++                Color.White.copy(alpha = 0.60f),
++                Color.White.copy(alpha = 0.08f),
++            )
++        )
++    }
++}
++
++/**
++ * 给任意组件套上 Liquid Glass 材质。
++ *
++ * 顺序很重要：先裁剪，再模糊（Haze 需要知道模糊范围），最后铺半透明底色和描边。
++ */
++@Composable
++fun Modifier.liquidGlass(
++    hazeState: HazeState? = null,
++    shape: Shape = RoundedCornerShape(LiquidGlass.cardRadius),
++    tint: Color = glassTint(),
++    borderWidth: Dp = 1.dp,
++    radius: Dp = LiquidGlass.blurRadius,
++): Modifier {
++    var modifier = this.shadow(
++        elevation = 10.dp,
++        shape = shape,
++        clip = false,
++        ambientColor = Color.Black.copy(alpha = 0.06f),
++        spotColor = Color.Black.copy(alpha = 0.10f),
++    ).clip(shape)
++    if (hazeState != null) {
++        modifier = modifier.hazeBlur(
++            input = HazeInput.Sources(hazeState),
++            style = HazeBlurStyle.Material3 {
++                blurRadius(radius)
++            },
++        )
++    }
++    return modifier
++        .background(tint)
++        .border(borderWidth, glassBorderBrush(), shape)
++}
++
++/**
++ * iOS 26 背景：用户要求「后面直接纯白」。
++ *
++ * 不再铺彩色色斑，浅色就是纯白、深色就是纯黑；
++ * 玻璃靠阴影和描边分层，而不是靠背景颜色。
++ */
++@Composable
++fun LiquidGlassBackground(modifier: Modifier = Modifier) {
++    Box(modifier = modifier.fillMaxSize().liquidGlassWallpaper())
++}
++
++/** 纯色底：浅色纯白、深色纯黑。 */
++@Composable
++fun Modifier.liquidGlassWallpaper(): Modifier {
++    val dark = LocalDarkMode.current
++    val base = if (dark) Color.Black else Color.White
++    return this.background(base)
++}
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/PresetTheme.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/PresetTheme.kt
+index 30dc4b3..7d9aecd 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/theme/PresetTheme.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/PresetTheme.kt
+@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
+ import me.rerere.rikkahub.ui.theme.presets.AutumnThemePreset
+ import me.rerere.rikkahub.ui.theme.presets.BlackThemePreset
+ import me.rerere.rikkahub.ui.theme.presets.ClaudeThemePreset
++import me.rerere.rikkahub.ui.theme.presets.IosThemePreset
+ import me.rerere.rikkahub.ui.theme.presets.MinimalThemePreset
+ import me.rerere.rikkahub.ui.theme.presets.OceanThemePreset
+ import me.rerere.rikkahub.ui.theme.presets.SakuraThemePreset
+@@ -24,6 +25,7 @@ data class PresetTheme(
+ 
+ val PresetThemes by lazy {
+     listOf(
++        IosThemePreset,
+         SakuraThemePreset,
+         OceanThemePreset,
+         SpringThemePreset,
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/Shape.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/Shape.kt
+new file mode 100644
+index 0000000..78774ce
+--- /dev/null
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/Shape.kt
+@@ -0,0 +1,49 @@
++package me.rerere.rikkahub.ui.theme
++
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Shapes
++import androidx.compose.ui.unit.dp
++
++/**
++ * iOS 26 Liquid Glass 的圆角体系：比 iOS 18 更圆、更「同心」。
++ *
++ * - 玻璃卡片 / 分组列表：26pt
++ * - 悬浮导航栏 / 工具条：28pt（接近胶囊）
++ * - 气泡：20pt
++ * - Sheet：28pt
++ *
++ * 这里把 Material 的形状 token 映射到最接近的 iOS 26 值，所有使用
++ * `MaterialTheme.shapes` 的组件会自动跟随。
++ */
++val IosShapes = Shapes(
++    extraSmall = RoundedCornerShape(10.dp),
++    small = RoundedCornerShape(14.dp),
++    medium = RoundedCornerShape(18.dp),
++    large = RoundedCornerShape(22.dp),
++    extraLarge = RoundedCornerShape(26.dp),
++    largeIncreased = RoundedCornerShape(28.dp),
++    extraLargeIncreased = RoundedCornerShape(32.dp),
++    extraExtraLarge = RoundedCornerShape(36.dp),
++)
++
++/** iOS 26 圆角常量，组件里直接引用，避免各页面各写一个 16.dp。 */
++object IosRadius {
++    /** 分组列表 / 玻璃卡片 */
++    val card = 26.dp
++
++    /** 大卡片、弹出层 */
++    val sheet = 28.dp
++
++    /** 聊天气泡 */
++    val bubble = 20.dp
++
++    /** 输入框胶囊 */
++    val field = 26.dp
++}
++
++/** iOS 分组列表的行高与分隔线 inset。 */
++object IosMetrics {
++    val rowMinHeight = 44.dp
++    val listHorizontalPadding = 16.dp
++    val separatorInset = 16.dp
++}
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/Theme.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/Theme.kt
+index 4580fd8..7b9b11d 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/theme/Theme.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/Theme.kt
+@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.material3.MaterialExpressiveTheme
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.MotionScheme
++import androidx.compose.material3.Shapes
+ import androidx.compose.material3.dynamicDarkColorScheme
+ import androidx.compose.material3.dynamicLightColorScheme
+ import androidx.compose.runtime.Composable
+@@ -64,9 +65,12 @@ fun RikkahubTheme(
+         ColorMode.DARK -> true
+     }
+     val amoledDarkMode by rememberAmoledDarkMode()
++    val isIosDesign = settings.themeId == "ios"
+ 
++    // iOS 主题固定使用自己的系统色，不被 Android 动态取色覆盖，
++    // 否则原生「动态颜色」会把 systemBlue / 分组灰全部替换掉。
+     val colorScheme = when {
+-        settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
++        !isIosDesign && settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+             val context = LocalContext.current
+             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+         }
+@@ -116,8 +120,11 @@ fun RikkahubTheme(
+         MaterialExpressiveTheme(
+             colorScheme = colorSchemeConverted,
+             typography = rhGlobalTypography, // rhGlobalFont
++            shapes = if (isIosDesign) IosShapes else Shapes(),
+             content = content,
+-            motionScheme = MotionScheme.expressive()
++            // HIG 的动效是有物理感的短弹簧；expressive 的回弹幅度过大，
++            // 所以在 iOS 主题下退回标准 motion scheme。
++            motionScheme = if (isIosDesign) MotionScheme.standard() else MotionScheme.expressive()
+         )
+     }
+ }
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/Type.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/Type.kt
+index 130f07a..b469cd4 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/theme/Type.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/Type.kt
+@@ -2,7 +2,6 @@ package me.rerere.rikkahub.ui.theme
+ 
+ import androidx.compose.material3.Typography
+ import androidx.compose.ui.text.ExperimentalTextApi
+-import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.Font
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontVariation
+@@ -10,72 +9,125 @@ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.sp
+ import me.rerere.rikkahub.R
+ 
+-val base = Typography()
+-val Typography = Typography()
++/**
++ * Apple HIG 的字号阶梯（SF Pro Text / SF Pro Display）。
++ *
++ * | Token     | iOS 对应      | 字号 / 行高 / 字重 |
++ * |-----------|---------------|--------------------|
++ * | LargeTitle| displaySmall  | 34 / 41 / Bold     |
++ * | Title1    | headlineLarge | 28 / 34 / Bold     |
++ * | Title2    | headlineMedium| 22 / 28 / Bold     |
++ * | Title3    | headlineSmall | 20 / 25 / Semibold |
++ * | Headline  | titleMedium   | 17 / 22 / Semibold |
++ * | Body      | bodyLarge     | 17 / 24 / Regular  |
++ * | Callout   | bodyMedium    | 15 / 20 / Regular  |
++ * | Subhead   | titleSmall    | 15 / 20 / Semibold |
++ * | Footnote  | bodySmall     | 13 / 18 / Regular  |
++ * | Caption   | labelSmall    | 11 / 13 / Medium   |
++ *
++ * 行高比 Material 略大，字距略微收紧，这是 iOS 阅读体验的关键。
++ */
++private val iosBase = Typography()
+ 
+-// Set of Material typography styles to start with
+-//val Typography = Typography(
+-//    displayLargeEmphasized = base.displayLargeEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Display.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    displayMediumEmphasized = base.displayMediumEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Display.Emphasized.Medium,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    displaySmallEmphasized = base.displaySmallEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Display.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    headlineLargeEmphasized = base.headlineLargeEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Headline.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    headlineMediumEmphasized = base.headlineMediumEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Headline.Emphasized.Medium,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    headlineSmallEmphasized = base.headlineSmallEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Headline.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    titleLargeEmphasized = base.titleLargeEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Title.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    titleMediumEmphasized = base.titleMediumEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Title.Emphasized.Medium,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    titleSmallEmphasized = base.titleSmallEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Title.Emphasized.Small,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    bodyLargeEmphasized = base.bodyLargeEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Body.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    bodyMediumEmphasized = base.bodyMediumEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Body.Emphasized.Medium,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    bodySmallEmphasized = base.bodySmallEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Body.Emphasized.Small,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    labelLargeEmphasized = base.labelLargeEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Label.Emphasized.Large,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    labelMediumEmphasized = base.labelMediumEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Label.Emphasized.Medium,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//    labelSmallEmphasized = base.labelSmallEmphasized.copy(
+-//        fontFamily = GoogleSansFlex.Label.Emphasized.Small,
+-//        fontWeight = FontWeight.Bold
+-//    ),
+-//)
++val base = iosBase
++
++val Typography = iosBase.copy(
++    displayLarge = iosBase.displayLarge.copy(
++        fontSize = 40.sp,
++        lineHeight = 48.sp,
++        fontWeight = FontWeight.Bold,
++        letterSpacing = (-0.5).sp,
++    ),
++    displayMedium = iosBase.displayMedium.copy(
++        fontSize = 34.sp,
++        lineHeight = 41.sp,
++        fontWeight = FontWeight.Bold,
++        letterSpacing = (-0.4).sp,
++    ),
++    displaySmall = iosBase.displaySmall.copy(
++        fontSize = 34.sp,
++        lineHeight = 41.sp,
++        fontWeight = FontWeight.Bold,
++        letterSpacing = (-0.4).sp,
++    ),
++    headlineLarge = iosBase.headlineLarge.copy(
++        fontSize = 28.sp,
++        lineHeight = 34.sp,
++        fontWeight = FontWeight.Bold,
++        letterSpacing = (-0.3).sp,
++    ),
++    headlineMedium = iosBase.headlineMedium.copy(
++        fontSize = 22.sp,
++        lineHeight = 28.sp,
++        fontWeight = FontWeight.SemiBold,
++        letterSpacing = (-0.2).sp,
++    ),
++    headlineSmall = iosBase.headlineSmall.copy(
++        fontSize = 20.sp,
++        lineHeight = 25.sp,
++        fontWeight = FontWeight.SemiBold,
++        letterSpacing = (-0.2).sp,
++    ),
++    titleLarge = iosBase.titleLarge.copy(
++        fontSize = 22.sp,
++        lineHeight = 28.sp,
++        fontWeight = FontWeight.SemiBold,
++        letterSpacing = (-0.2).sp,
++    ),
++    // iOS Headline：17 semibold，列表主标题的标准样式
++    titleMedium = iosBase.titleMedium.copy(
++        fontSize = 17.sp,
++        lineHeight = 22.sp,
++        fontWeight = FontWeight.SemiBold,
++        letterSpacing = (-0.1).sp,
++    ),
++    // iOS Subhead
++    titleSmall = iosBase.titleSmall.copy(
++        fontSize = 15.sp,
++        lineHeight = 20.sp,
++        fontWeight = FontWeight.SemiBold,
++        letterSpacing = (-0.1).sp,
++    ),
++    bodyLarge = iosBase.bodyLarge.copy(
++        fontSize = 17.sp,
++        lineHeight = 24.sp,
++        fontWeight = FontWeight.Normal,
++        letterSpacing = (-0.1).sp,
++    ),
++    // iOS Callout
++    bodyMedium = iosBase.bodyMedium.copy(
++        fontSize = 15.sp,
++        lineHeight = 20.sp,
++        fontWeight = FontWeight.Normal,
++        letterSpacing = 0.sp,
++    ),
++    // iOS Footnote
++    bodySmall = iosBase.bodySmall.copy(
++        fontSize = 13.sp,
++        lineHeight = 18.sp,
++        fontWeight = FontWeight.Normal,
++        letterSpacing = 0.sp,
++    ),
++    labelLarge = iosBase.labelLarge.copy(
++        fontSize = 15.sp,
++        lineHeight = 20.sp,
++        fontWeight = FontWeight.Medium,
++        letterSpacing = 0.sp,
++    ),
++    labelMedium = iosBase.labelMedium.copy(
++        fontSize = 13.sp,
++        lineHeight = 16.sp,
++        fontWeight = FontWeight.Medium,
++        letterSpacing = 0.sp,
++    ),
++    // iOS Caption
++    labelSmall = iosBase.labelSmall.copy(
++        fontSize = 11.sp,
++        lineHeight = 13.sp,
++        fontWeight = FontWeight.Medium,
++        letterSpacing = 0.sp,
++    ),
++)
+ 
+ @OptIn(ExperimentalTextApi::class)
+ // rhGlobalFont: 把自定义字体应用到全部排版样式(全局字体支持)
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/theme/presets/IosTheme.kt b/app/src/main/java/me/rerere/rikkahub/ui/theme/presets/IosTheme.kt
+new file mode 100644
+index 0000000..9c16c7d
+--- /dev/null
++++ b/app/src/main/java/me/rerere/rikkahub/ui/theme/presets/IosTheme.kt
+@@ -0,0 +1,147 @@
++package me.rerere.rikkahub.ui.theme.presets
++
++import androidx.compose.material3.Text
++import androidx.compose.material3.darkColorScheme
++import androidx.compose.material3.lightColorScheme
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.res.stringResource
++import me.rerere.rikkahub.R
++import me.rerere.rikkahub.ui.theme.PresetTheme
++
++/**
++ * iOS / Apple Human Interface Guidelines 风格主题。
++ *
++ * 颜色全部取自 Apple 官方「系统颜色」(System Colors)：
++ * https://developer.apple.com/design/human-interface-guidelines/color
++ *
++ * - systemGroupedBackground (#F2F2F7) 作为页面底色
++ * - secondarySystemGroupedBackground (#FFFFFF) 作为分组卡片
++ * - systemBlue (#007AFF) 作为 tint / 强调色
++ * - systemGreen (#34C759) 作为开关、成功状态
++ * - 分隔线使用 separator (#C6C6C8 / #38383A)，而不是阴影
++ */
++val IosThemePreset by lazy {
++    PresetTheme(
++        id = "ios",
++        name = {
++            Text(stringResource(id = R.string.theme_name_ios))
++        },
++        standardLight = iosLightScheme,
++        standardDark = iosDarkScheme,
++    )
++}
++
++// MARK: - Light
++private val iosPrimaryLight = Color(0xFF007AFF)
++private val iosOnPrimaryLight = Color(0xFFFFFFFF)
++private val iosPrimaryContainerLight = Color(0xFFE3F0FF)
++private val iosOnPrimaryContainerLight = Color(0xFF003A75)
++private val iosSecondaryLight = Color(0xFF8E8E93)
++private val iosOnSecondaryLight = Color(0xFFFFFFFF)
++private val iosSecondaryContainerLight = Color(0xFFE5E5EA)
++private val iosOnSecondaryContainerLight = Color(0xFF1C1C1E)
++private val iosTertiaryLight = Color(0xFF34C759)
++private val iosOnTertiaryLight = Color(0xFFFFFFFF)
++private val iosTertiaryContainerLight = Color(0xFFDEF7E4)
++private val iosOnTertiaryContainerLight = Color(0xFF0B3D1B)
++private val iosErrorLight = Color(0xFFFF3B30)
++private val iosOnErrorLight = Color(0xFFFFFFFF)
++private val iosErrorContainerLight = Color(0xFFFFE9E7)
++private val iosOnErrorContainerLight = Color(0xFF8A0A05)
++
++private val iosLightScheme = lightColorScheme(
++    primary = iosPrimaryLight,
++    onPrimary = iosOnPrimaryLight,
++    primaryContainer = iosPrimaryContainerLight,
++    onPrimaryContainer = iosOnPrimaryContainerLight,
++    inversePrimary = Color(0xFF66B2FF),
++    secondary = iosSecondaryLight,
++    onSecondary = iosOnSecondaryLight,
++    secondaryContainer = iosSecondaryContainerLight,
++    onSecondaryContainer = iosOnSecondaryContainerLight,
++    tertiary = iosTertiaryLight,
++    onTertiary = iosOnTertiaryLight,
++    tertiaryContainer = iosTertiaryContainerLight,
++    onTertiaryContainer = iosOnTertiaryContainerLight,
++    background = Color(0xFFF2F2F7),
++    onBackground = Color(0xFF000000),
++    surface = Color(0xFFFFFFFF),
++    onSurface = Color(0xFF000000),
++    surfaceVariant = Color(0xFFE5E5EA),
++    onSurfaceVariant = Color(0xFF6C6C70),
++    surfaceTint = iosPrimaryLight,
++    inverseSurface = Color(0xFF1C1C1E),
++    inverseOnSurface = Color(0xFFF2F2F7),
++    error = iosErrorLight,
++    onError = iosOnErrorLight,
++    errorContainer = iosErrorContainerLight,
++    onErrorContainer = iosOnErrorContainerLight,
++    outline = Color(0xFFC6C6C8),
++    outlineVariant = Color(0xFFD1D1D6),
++    scrim = Color(0xFF000000),
++    surfaceBright = Color(0xFFFFFFFF),
++    surfaceDim = Color(0xFFE3E3E8),
++    surfaceContainerLowest = Color(0xFFFFFFFF),
++    surfaceContainerLow = Color(0xFFFFFFFF),
++    surfaceContainer = Color(0xFFFFFFFF),
++    // iOS 的「气泡 / 输入框填充色」：systemGray6 附近
++    surfaceContainerHigh = Color(0xFFE9E9EB),
++    surfaceContainerHighest = Color(0xFFDEDEE3),
++)
++
++// MARK: - Dark
++private val iosPrimaryDark = Color(0xFF0A84FF)
++private val iosOnPrimaryDark = Color(0xFFFFFFFF)
++private val iosPrimaryContainerDark = Color(0xFF003A75)
++private val iosOnPrimaryContainerDark = Color(0xFFA9D1FF)
++private val iosSecondaryDark = Color(0xFF8E8E93)
++private val iosOnSecondaryDark = Color(0xFFFFFFFF)
++private val iosSecondaryContainerDark = Color(0xFF2C2C2E)
++private val iosOnSecondaryContainerDark = Color(0xFFE5E5EA)
++private val iosTertiaryDark = Color(0xFF30D158)
++private val iosOnTertiaryDark = Color(0xFF04220C)
++private val iosTertiaryContainerDark = Color(0xFF0F3D1C)
++private val iosOnTertiaryContainerDark = Color(0xFFB6F0C4)
++private val iosErrorDark = Color(0xFFFF453A)
++private val iosOnErrorDark = Color(0xFF2A0503)
++private val iosErrorContainerDark = Color(0xFF5A1A16)
++private val iosOnErrorContainerDark = Color(0xFFFFDAD6)
++
++private val iosDarkScheme = darkColorScheme(
++    primary = iosPrimaryDark,
++    onPrimary = iosOnPrimaryDark,
++    primaryContainer = iosPrimaryContainerDark,
++    onPrimaryContainer = iosOnPrimaryContainerDark,
++    inversePrimary = Color(0xFF007AFF),
++    secondary = iosSecondaryDark,
++    onSecondary = iosOnSecondaryDark,
++    secondaryContainer = iosSecondaryContainerDark,
++    onSecondaryContainer = iosOnSecondaryContainerDark,
++    tertiary = iosTertiaryDark,
++    onTertiary = iosOnTertiaryDark,
++    tertiaryContainer = iosTertiaryContainerDark,
++    onTertiaryContainer = iosOnTertiaryContainerDark,
++    background = Color(0xFF000000),
++    onBackground = Color(0xFFFFFFFF),
++    surface = Color(0xFF1C1C1E),
++    onSurface = Color(0xFFFFFFFF),
++    surfaceVariant = Color(0xFF2C2C2E),
++    onSurfaceVariant = Color(0xFFAEAEB2),
++    surfaceTint = iosPrimaryDark,
++    inverseSurface = Color(0xFFE5E5EA),
++    inverseOnSurface = Color(0xFF1C1C1E),
++    error = iosErrorDark,
++    onError = iosOnErrorDark,
++    errorContainer = iosErrorContainerDark,
++    onErrorContainer = iosOnErrorContainerDark,
++    outline = Color(0xFF545458),
++    outlineVariant = Color(0xFF38383A),
++    scrim = Color(0xFF000000),
++    surfaceBright = Color(0xFF3A3A3C),
++    surfaceDim = Color(0xFF0B0B0D),
++    surfaceContainerLowest = Color(0xFF08080A),
++    surfaceContainerLow = Color(0xFF141416),
++    surfaceContainer = Color(0xFF1C1C1E),
++    surfaceContainerHigh = Color(0xFF262628),
++    surfaceContainerHighest = Color(0xFF323234),
++)
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 725fd6b..dd76ca2 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1160,6 +1160,7 @@
+   <string name="theme_name_autumn">Autumn Yellow</string>
+   <string name="theme_name_black">Neutral Black</string>
+   <string name="theme_name_claude">Claude</string>
++  <string name="theme_name_ios">iOS</string>
+   <string name="theme_name_minimal">Minimal White</string>
+   <string name="theme_name_ocean">Ocean Blue</string>
+   <string name="theme_name_sakura">Sakura Pink</string>
+diff --git a/scripts/patch_batch390_ios26_liquid_glass.py b/scripts/patch_batch390_ios26_liquid_glass.py
+new file mode 100644
+index 0000000..d280ea3
+--- /dev/null
++++ b/scripts/patch_batch390_ios26_liquid_glass.py
+@@ -0,0 +1,47 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""batch390: iOS 26 Liquid Glass UI（纯白背景玻璃风格，只改界面不动功能）。
++
++做法: 内嵌 gzip+base64 的 git 补丁(相对 batch389 之后的代码状态生成),
++解压后 `git apply --3way` 打到工作树。窗口: 17 个 UI/主题文件。
++不含 app/build.gradle.kts(版本号仍由 batch132 盖戳)。
++
++幂等: 已存在 ui/theme/Glass.kt 则视为已应用, 直接跳过。
++失败不阻塞构建(exit 0), 只在日志里打 WARN。
++"""
++import base64
++import gzip
++import os
++import subprocess
++import sys
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++MARKER = os.path.join(ROOT, 'app/src/main/java/me/rerere/rikkahub/ui/theme/Glass.kt')
++
++PATCH_B64 = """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"""
++
++
++def main():
++    if os.path.exists(MARKER):
++        print('batch390: already applied, skip')
++        return 0
++    raw = gzip.decompress(base64.b64decode(PATCH_B64))
++    p = os.path.join(ROOT, '.ios26_liquid_glass.patch')
++    with open(p, 'wb') as f:
++        f.write(raw)
++    ok = False
++    for args in (['git', 'apply', '--3way', '--whitespace=nowarn', p],
++                 ['git', 'apply', '-p1', '--whitespace=nowarn', p]):
++        r = subprocess.run(args, cwd=ROOT)
++        if r.returncode == 0:
++            ok = True
++            break
++    if not ok:
++        print('batch390: WARN patch failed to apply, UI stays stock')
++        return 0
++    print('batch390: APPLIED ios26 liquid glass ui')
++    return 0
++
++
++if __name__ == '__main__':
++    raise SystemExit(main())

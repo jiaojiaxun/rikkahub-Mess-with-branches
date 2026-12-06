@@ -1,0 +1,24 @@
+error: app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatInput.kt: does not match index
+error: app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt: does not match index
+Applied patch to 'app/src/main/java/me/rerere/rikkahub/ui/components/ui/CardGroup.kt' cleanly.
+Applied patch to 'app/src/main/java/me/rerere/rikkahub/ui/components/ui/ConfirmDialog.kt' cleanly.
+Applied patch to 'app/src/main/java/me/rerere/rikkahub/ui/components/ui/Switch.kt' cleanly.
+Applied patch to 'app/src/main/java/me/rerere/rikkahub/ui/pages/chat/Background.kt' cleanly.
+error: app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt: does not match index
+error: app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt: does not match index
+error: app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPage.kt: does not match index
+Applied patch to 'app/src/main/java/me/rerere/rikkahub/ui/theme/Color.kt' cleanly.
+Falling back to direct application...
+error: app/src/main/java/me/rerere/rikkahub/ui/theme/PresetTheme.kt: does not match index
+Falling back to direct application...
+error: app/src/main/java/me/rerere/rikkahub/ui/theme/Theme.kt: does not match index
+error: app/src/main/java/me/rerere/rikkahub/ui/theme/Type.kt: does not match index
+Falling back to direct application...
+error: app/src/main/res/values/strings.xml: does not match index
+Performing three-way merge...
+error: scripts/patch_batch390_ios26_liquid_glass.py: does not match index
+error: cannot read the current contents of 'scripts/patch_batch390_ios26_liquid_glass.py'
+error: scripts/patch_batch390_ios26_liquid_glass.py: patch does not apply
+error: scripts/patch_batch390_ios26_liquid_glass.py: already exists in working directory
+batch390: downloading ui patch
+batch390: WARN patch did not apply, UI stays stock
