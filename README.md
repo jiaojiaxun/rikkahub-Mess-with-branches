@@ -185,7 +185,7 @@ Grab the newest `app-release.apk` from [Releases](https://github.com/jiaojiaxun/
 |---|---|
 | **Architecture** | `arm64-v8a` only |
 | **Android** | 8.0+ (minSdk 26), targetSdk 37, compileSdk 37 |
-| **Storage** | ~50 MB installed, ~80 MB during use |
+| **Size** | ~50 MB APK, roughly 100–130 MB once installed |
 | **LLM Provider** | Any OpenAI-compatible endpoint, OpenAI, Google, Anthropic, OpenRouter, Codex, Grok, Ollama, or a local LiteRT model |
 
 ---
@@ -205,7 +205,10 @@ The interface ships in **English, 简体中文, 繁體中文, 日本語, 한국�
 | JDK | 21 |
 | Android SDK | Platform 37, Build-Tools 37.0.0 |
 | NDK | 28.2.13676358 |
-| Web UI | [bun](https://bun.sh) |
+| Web UI deps | [bun](https://bun.sh) |
+| Web UI bundle | [pnpm](https://pnpm.io) — `:web:buildWebUi` shells out to `pnpm run build` on Linux |
+
+Both `bun` and `pnpm` must be on `PATH`: bun installs `web-ui/` dependencies, pnpm produces the static bundle that gets copied into `web/src/main/resources/static`.
 
 Submodules must be initialised, including `material3/material-color-utilities` and `llama-cpp/native/llama.cpp`:
 
@@ -235,7 +238,10 @@ If you skip this step the project will not compile — the patches add classes t
 ### Build
 
 ```bash
-cd web-ui && bun install --registry=https://registry.npmjs.org && bun run build && cd ..
+cd web-ui
+bun install --registry=https://registry.npmjs.org
+pnpm run build
+cd ..
 ./gradlew :app:assembleRelease
 ```
 
@@ -251,8 +257,8 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`.
 
 | | |
 |---|---|
-| **Triggers** | push to `fix/**`, `port/**`, `feat/chat-dual-mode-html` |
-| **Steps** | submodules → JDK 21 → signing → rewrite `exit(1)` → 400 patch scripts → snapshot branch → compile / R8 / unit tests → publish |
+| **Triggers** | push to `fix/**`, `port/**`, `feat/chat-dual-mode-html`, or manual `workflow_dispatch` |
+| **Steps** | submodules → JDK 21 + bun + pnpm → signing → rewrite `exit(1)` → ~400 patch scripts → snapshot branch → compile / R8 / unit tests → locale audit → publish |
 | **Tag** | `fix-batch1-run<GITHUB_RUN_NUMBER>` |
 | **Release title** | `fix/batch1 build (run N)`, marked pre-release |
 | **Asset** | `app-release.apk` |
@@ -285,7 +291,7 @@ This fork is unaffiliated with upstream RikkaHub maintainers. All credit for the
 - **这是什么**：RikkaHub 的 Agent 增强分支，`fix/batch1` 是主发布线。
 - **界面**：iOS 26 Liquid Glass 皮肤，纯白背景 + 玻璃分层；只改外观，功能不变，主题可切换回原版。
 - **怎么装**：去 Releases 下载最新的 `app-release.apk`。**装不上就先卸载旧版**——CI 的签名不一定和上一版相同，卸载前记得备份聊天记录。
-- **怎么编**：先按顺序跑完 `scripts/patch_*.py`（约 400 个），再 `./gradlew :app:assembleRelease`，否则编译不过。
+- **怎么编**：需要 JDK 21 + SDK 37 + NDK 28，并同时装好 **bun 和 pnpm**；先按顺序跑完 `scripts/patch_*.py`（约 400 个），再 `./gradlew :app:assembleRelease`，否则编译不过。
 
 ---
 
