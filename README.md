@@ -4,24 +4,36 @@
 
 # RikkaHub Agent
 
-**Your phone, automated.**
+**Your phone, automated — now wearing iOS 26 glass.**
 
-A fork of [RikkaHub](https://github.com/rikkahub/rikkahub) that turns the native Android LLM chat client into a real on-device agent: 80+ device tools, AI-authored workflows, scheduled jobs, an in-app browser the AI drives, keyless web search, a Linux workspace, SSH, screen automation, file manager, music player, voice transcription, downloadable on-device LLMs, and a remote Telegram bot. All opt-in.
+A fork of [RikkaHub](https://github.com/rikkahub/rikkahub) that keeps the native Android LLM chat client and grows it into an on-device agent: 80+ device tools, AI-authored workflows, scheduled jobs, an in-app browser the AI drives, keyless web search, a Linux workspace, SSH, screen automation, file manager, music player, voice transcription, downloadable on-device LLMs, and a remote Telegram bot. All opt-in.
 
 <p>
-  <a href="https://github.com/ExTV/rikkahub-agent/releases"><img src="https://img.shields.io/github/v/release/ExTV/rikkahub-agent?include_prereleases&style=flat-square&label=release&color=blue" alt="Release" /></a>
-  <a href="https://github.com/ExTV/rikkahub-agent/releases"><img src="https://img.shields.io/github/downloads/ExTV/rikkahub-agent/total?style=flat-square&color=brightgreen" alt="Downloads" /></a>
-  <a href="https://github.com/ExTV/rikkahub-agent/stargazers"><img src="https://img.shields.io/github/stars/ExTV/rikkahub-agent?style=flat-square&color=yellow" alt="Stars" /></a>
+  <a href="https://github.com/jiaojiaxun/rikkahub-Mess-with-branches/releases"><img src="https://img.shields.io/badge/release-fix--batch1--run*%20prerelease-blue?style=flat-square" alt="Release" /></a>
   <img src="https://img.shields.io/badge/platform-Android%208%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8+" />
+  <img src="https://img.shields.io/badge/ABI-arm64--v8a-lightgrey?style=flat-square" alt="arm64-v8a" />
+  <img src="https://img.shields.io/badge/UI-iOS%2026%20Liquid%20Glass-black?style=flat-square" alt="iOS 26 UI" />
 </p>
 
-<a href="https://extv.github.io/rikkahub-agent/">Website</a> ·
-<a href="https://github.com/ExTV/rikkahub-agent/releases/latest">Download</a> ·
 <a href="#features">Features</a> ·
+<a href="#ios-26-liquid-glass-ui">UI</a> ·
 <a href="#quick-start">Quick Start</a> ·
-<a href="#building-from-source">Build</a>
+<a href="#building-from-source">Build</a> ·
+<a href="#release-pipeline">Releases</a>
 
 </div>
+
+---
+
+## About this fork
+
+This repository is not a plain mirror. It runs three things on top of upstream:
+
+| | |
+|---|---|
+| **Agent layer** | The full on-device agent feature set described below (tools, workflows, workspace, Telegram, MCP, sub-agents). |
+| **iOS 26 UI** | A Liquid Glass redesign of the interface — pure white canvas, glass surfaces, iOS large-title behaviour. Visual only: no feature was changed to get it. See [iOS 26 Liquid Glass UI](#ios-26-liquid-glass-ui). |
+| **Patch-driven build** | `fix/batch1` builds the app by replaying ~400 ordered `scripts/patch_*.py` scripts over the source tree, then compiling. Every run is reproducible from the same commit. See [Release pipeline](#release-pipeline). |
 
 ---
 
@@ -34,12 +46,24 @@ Tell it what to do in plain language. The phone runs it in the background while 
 > *"Watch my notifications. If anything from my boss comes in, forward it to Telegram."*
 > *"Find the PDF on my phone that mentions 'invoice' and read me the first paragraph."*
 > *"Take a screenshot every 30 minutes for the next 4 hours so I can see what I actually did all afternoon."*
-> *"Use Termux to build me a webpage listing everything you can do, then open it in my browser."*
 > *"When I plug in headphones at home WiFi after 7pm, start my evening playlist."*
-> *"Open my router's admin page, sign in with the saved password, and tell me which devices are eating the most bandwidth right now."*
 > *"Spin up two researches in parallel: one finds the cheapest one-way flight to Tokyo this month, the other lists hotels in Shibuya under $100."*
 
 Each of those is a one-line setup.
+
+---
+
+## iOS 26 Liquid Glass UI
+
+The whole interface was redone in the iOS 26 visual language. It is a skin, not a rewrite — every agent capability below behaves exactly as before.
+
+- **Pure white canvas.** No tinted wallpaper, no colour blobs. Light mode is `#FFFFFF`, dark mode is `#000000`, so glass surfaces have a stable backdrop to sit on.
+- **Layered glass instead of flat cards.** Surfaces are separated by a 10 dp shadow (6 % ambient / 10 % spot) plus a 1 dp highlight stroke at 15 % white, not by borders or fills.
+- **iOS radius scale.** 10 / 14 / 18 / 22 / 26 / 28 / 32 / 36 dp, with cards at 26 dp, sheets at 28 dp, message bubbles at 20 dp and input fields at 26 dp.
+- **Large title behaviour.** Scroll collapses the 34 pt title into the bar; the top bar is transparent and shares the page backdrop, so there is no grey-to-white seam where the header meets the list.
+- **44 dp minimum touch targets.** Switches, send button and list rows all meet the iOS minimum.
+
+The theme is opt-in through the theme picker — the stock presets are still there, and switching to another theme restores the original Material styling completely.
 
 ---
 
@@ -55,88 +79,71 @@ When a reply ends in an error or comes back with no visible text, a continue chi
 
 ### Shizuku
 
-Install [Shizuku](https://github.com/RikkaApps/Shizuku/releases/latest) and the assistant can run shell commands at a higher privilege level than a normal app, without root and without Termux. Useful for the things Android normally refuses: granting permissions, poking at system settings, inspecting other packages. Settings shows live status so you can tell whether Shizuku is installed, running, and authorized.
-
-Off by default on every assistant, behind Local Tools, Privileged tools. Enabling it takes effect on new conversations, so start a fresh chat after switching it on. Commands still pass the HARDLINE floor below, so the genuinely destructive ones stay blocked no matter how they are invoked.
+Install [Shizuku](https://github.com/RikkaApps/Shizuku/releases/latest) and the assistant can run shell commands at a higher privilege level than a normal app, without root and without Termux. Settings shows live status so you can tell whether Shizuku is installed, running, and authorized. Off by default on every assistant, behind Local Tools → Privileged tools.
 
 ### Workflows & Schedules
 
-**Workflows** — Describe a trigger and action in plain language: *"when I get home, turn the ringer off."* 19 triggers (WiFi, Bluetooth, headphones, geofence, app launch, notifications, time, charging, screen state, and more) and 14 conditions (battery thresholds, sunrise/sunset, day-of-week, foreground app, screen state) decide when each fires. Receivers register only when needed — battery drain stays minimal.
+**Workflows** — Describe a trigger and action in plain language: *"when I get home, turn the ringer off."* 19 triggers (WiFi, Bluetooth, headphones, geofence, app launch, notifications, time, charging, screen state, and more) and 14 conditions decide when each fires. Receivers register only when needed, so battery drain stays minimal.
 
-**Schedules** — Run tasks on any cadence: *"every Monday at 8am"*, *"every two hours"*, *"next Friday at 3pm."* Survives reboots and battery saver. Let the AI think at runtime, or pre-bake fixed actions that don't burn tokens.
+**Schedules** — Run tasks on any cadence: *"every Monday at 8am"*, *"every two hours"*, *"next Friday at 3pm."* Survives reboots and battery saver.
 
 ### Telegram Bot
 
-Talk to your assistant from anywhere. Send a question, photo, PDF, or voice note. Approval prompts use simple Yes/No buttons. When the AI needs input, it pops a tappable multiple-choice question right in the chat. Long messages arrive as downloadable files. Message bursts are paced to avoid Telegram rate limits. Where Telegram is blocked, point the bot at a SOCKS5 or HTTP proxy in its settings; the proxy covers the bot's own traffic only.
+Talk to your assistant from anywhere. Send a question, photo, PDF, or voice note. Approval prompts use simple Yes/No buttons. Where Telegram is blocked, point the bot at a SOCKS5 or HTTP proxy in its settings.
 
 ### In-App Browser
 
-A real browser built into the app. The AI clicks through cookie banners, fills search boxes, scrolls, and reads pages back to you. A live action trail above the page shows each step and whether it succeeded or failed, with a Stop button to interrupt the run mid-task. Streams fresh screenshots to your chat after every step. Floating chat pill lets you keep talking to the AI without leaving the page. Built-in article extraction and diff-after-action keep token costs low.
+A real browser built into the app. The AI clicks through cookie banners, fills search boxes, scrolls, and reads pages back to you. A live action trail above the page shows each step, with a Stop button to interrupt the run mid-task.
 
 ### Web Search & Fetch
 
-Search works with no API key out of the box: the **Built-in** engine (DuckDuckGo) is the default, and anti-bot blocks report an honest retryable error instead of a silent "no results" thanks to a circuit breaker. The engine picker lists 19 in total if you'd rather bring your own key: Tavily, Exa, Brave, Perplexity, Jina, Firecrawl, SearXNG, Bing, Serper, Ollama, and more, plus a custom-script engine you can point anywhere.
+Search works with no API key out of the box: the **Built-in** engine (DuckDuckGo) is the default. The engine picker lists 19 in total if you'd rather bring your own key: Tavily, Exa, Brave, Perplexity, Jina, Firecrawl, SearXNG, Bing, Serper, Ollama, and more.
 
-Separately, the assistant can pull any page directly. **Web fetch and extract** is on by default (Settings → Search) and stays out of the per-assistant tool menu:
-
-- `web_fetch` — retrieves a page, decodes it with the response charset, and paginates long documents instead of blowing the context window
-- `web_extract` — jsoup-based readability pass that strips nav and boilerplate down to article text
-
-Both are capped at 30 seconds, read bounded response bodies so a huge page can't OOM the app, and are blocked from private network targets at DNS resolution time.
+`web_fetch` retrieves and paginates a page; `web_extract` strips nav and boilerplate down to article text. Both are capped at 30 seconds and blocked from private network targets at DNS resolution time.
 
 ### File Manager
 
-Find files, read them, save new ones, copy, move, rename, delete. *"Find every PDF mentioning 'invoice' on my phone"* works in one sentence. System folders outside your app's sandbox are off-limits, even if you ask.
+Find files, read them, save new ones, copy, move, rename, delete. System folders outside your app's sandbox are off-limits, even if you ask.
 
 ### Workspace
 
-A real Linux environment on the phone. The AI runs shell commands, reads, writes, and patches files in it, creates folders, and browses the tree in a built-in file manager with a text editor and image/video preview. Copy files in from anywhere on the device through the system file picker (up to 256 MiB), or export a whole folder back out to a location you pick.
-
-Long-running work survives across turns: `workspace_run_background` starts a dev server, install, or file watcher and hands back a task id, `workspace_background_status` polls its recent output, and `workspace_background_kill` stops it. Task ids are scoped to their workspace, and deleting a workspace kills everything it started.
+A real Linux environment on the phone. The AI runs shell commands, reads, writes, and patches files in it, and browses the tree in a built-in file manager. Long-running work survives across turns through `workspace_run_background` / `workspace_background_status` / `workspace_background_kill`.
 
 ### SSH
 
-Save your servers once. Run commands, upload files, pull backups, check disk space, tail logs — all from chat. Pipe input into commands, write remote files, or launch long-running servers that return a PID instead of hanging. Works on WiFi or cell.
+Save your servers once. Run commands, upload files, pull backups, check disk space, tail logs — all from chat. Works on WiFi or cell.
 
 ### Music & Media
 
-Play music through Android's normal media controls: lock-screen art, headphone keys, the works. Pause, resume, adjust volume — all from chat or Telegram. Your queue survives force-stops via snapshot fallback.
+Play music through Android's normal media controls: lock-screen art, headphone keys, the works. Your queue survives force-stops via snapshot fallback.
 
 ### Skills
 
-Drop a Markdown skill file and the AI gains a new playbook. A bundled catalog ships with a QR generator, Wikipedia query box, piano, interactive map, and more. Two skills enabled out of the box: an always-on agent playbook and an OpenClaw converter. Add skills from a URL or by sharing a Markdown file into the app.
+Drop a Markdown skill file and the AI gains a new playbook. A bundled catalog ships with a QR generator, Wikipedia query box, piano, interactive map, and more.
 
 ### Sub-Agents
 
-For long tasks, the main assistant dispatches focused sub-agents into clean side-contexts, optionally on smaller, cheaper models: name a model when you dispatch and that sub-agent runs on it, so cheap work does not have to share the main model. Run multiple in parallel. Each result comes back as a single summary. `/stop` cascades cancellation through every active child in one tick.
-
-Define a sub-agent once and reuse it: a profile pairs a name with its own system prompt and model, and the assistant dispatches to it by name instead of respelling the setup every time. Manage profiles in Settings.
+For long tasks, the main assistant dispatches focused sub-agents into clean side-contexts, optionally on smaller, cheaper models. Run multiple in parallel; each result comes back as a single summary. `/stop` cascades cancellation through every active child.
 
 ### Context Compaction
 
-Long agent runs fill the context window and eventually fail. Compaction summarizes older turns automatically when usage crosses a threshold you set, keeping recent tool calls and their results so the assistant does not lose the thread. Summaries are written alongside the conversation rather than over it, so the original messages stay readable. Can also be triggered by hand.
+Long agent runs fill the context window and eventually fail. Compaction summarizes older turns automatically when usage crosses a threshold you set, keeping recent tool calls and their results.
 
 ### Doctor
 
-A built-in health checkup. Runs a full audit of permissions, background services, database integrity, network, Termux, and diagnostics, plus Shizuku, MCP servers, sub-agent profiles, skills, the image gallery, workspaces, the Telegram proxy, and context compaction. A tool-groups overview shows, per backend-dependent group (screen automation, app launcher, agent keyboard, notification listener, Termux, Shizuku, files, browser), whether it's in use and whether its backend is ready. Tap auto-fix to grant permissions, restart services, or rebuild search indexes. Also available remotely via `/doctor` on Telegram.
+A built-in health checkup: permissions, background services, database integrity, network, Termux, Shizuku, MCP servers, sub-agent profiles, skills, workspaces, the Telegram proxy and context compaction. Tap auto-fix to grant permissions, restart services, or rebuild search indexes.
 
 ### MCP Servers
 
-Connect [Model Context Protocol](https://modelcontextprotocol.io) servers and the AI gains whatever tools they expose. The AI can add, update, and manage MCP connections itself — every change is approval-gated.
-
-### Notifications & External Triggers
-
-The AI can read, summarize, and forward incoming notifications from apps you choose. The whitelist starts empty. Notifications the agent posts deep-link back to the conversation that produced them, so a tap opens the full reply even from a cold start. Other apps (Tasker, automation tools, ADB) can hand the agent tasks through the External Automation Intent API.
+Connect [Model Context Protocol](https://modelcontextprotocol.io) servers and the AI gains whatever tools they expose. Every change is approval-gated.
 
 ### Safety & Privacy
-
-Three layers of protection:
 
 1. **Per-assistant toggles** — Every tool starts off. Flip on only what you want.
 2. **Per-call approval** — Tools that change something ask before running.
 3. **HARDLINE floor** — Genuinely dangerous commands (wipe, reboot, fork bombs, system file destruction) are blocked unconditionally.
 
-Passwords and API keys never hit log files. Cloud backups skip saved credentials. The Telegram bot ignores everyone except your allowlist. Web fetches are refused at DNS resolution if they resolve to a private network address, so the assistant cannot be talked into probing your LAN or a cloud metadata endpoint.
+Passwords and API keys never hit log files. Cloud backups skip saved credentials. Web fetches are refused at DNS resolution if they resolve to a private network address.
 
 ---
 
@@ -144,33 +151,31 @@ Passwords and API keys never hit log files. Cloud backups skip saved credentials
 
 ### 1. Install
 
-Download the latest `*-release.apk` from [Releases](https://github.com/ExTV/rikkahub-agent/releases/latest). Allow install from unknown sources, then open.
+Grab the newest `app-release.apk` from [Releases](https://github.com/jiaojiaxun/rikkahub-Mess-with-branches/releases). Pre-release builds are named `fix/batch1 build (run N)`.
 
-> **Note:** If you have an old debug build installed, uninstall it first — the release build is signed differently.
+> **Signing warning.** CI falls back to a throwaway debug keystore when no release signing secrets are configured, so two builds do not always share a certificate. If an install fails with a signature mismatch, uninstall the old build first and restore from a backup — and back up your chats before uninstalling.
 
-> **Upgrading from before `2.3.1-agent.0`?** The app ID changed to `excp.rikkahub` so the fork installs alongside upstream RikkaHub. To migrate your data: open the old app → Settings → Backup → install this release → restore the backup.
+> **App ID** is `excp.rikkahub`, so this fork installs alongside upstream RikkaHub.
 
 ### 2. Add an LLM Provider
 
 **Settings → Providers → pick one → paste your API key.**
 
-- **OpenRouter** — first-class support with auto-detected model capabilities, pricing, and routing, plus a fallback model list tried in order when your primary is down, rate-limited, or refuses
-- **Codex** — sign in with your ChatGPT account (OpenAI plan over OAuth)
-- **Grok** — sign in with your xAI account (SuperGrok or X Premium+ over OAuth)
-- **Local · LiteRT** — download a local model (Gemma, Qwen). No key, no network. Runs on-device with GPU acceleration where supported
-- **AICore** — Pixel 8/9/10 users can enable Gemini Nano for on-device inference (currently requires the AICore Beta)
+- **OpenRouter** — auto-detected model capabilities, pricing, routing, plus fallback models tried in order
+- **Codex** — sign in with your ChatGPT account
+- **Grok** — sign in with your xAI account
+- **Local · LiteRT** — download a local model (Gemma, Qwen). No key, no network
+- **AICore** — Gemini Nano on Pixel 8/9/10+, requires the AICore Beta
 
 ### 3. Turn On What You Want
 
-**Settings → Assistants → tap your assistant → Local Tools** — flip the categories you want enabled.
-
-If you don't turn anything on, the app behaves exactly like vanilla RikkaHub. Can't find a toggle? Tap the search icon in Settings' top bar to search every page by name.
+**Settings → Assistants → tap your assistant → Local Tools.** If you don't turn anything on, the app behaves exactly like vanilla RikkaHub.
 
 ### 4. (Optional) Telegram Bot
 
 1. Message [@BotFather](https://t.me/BotFather) with `/newbot` to get a token
 2. Message [@userinfobot](https://t.me/userinfobot) with `/start` to get your numeric user ID
-3. Tell the assistant: *"Set up the Telegram bot. Token is `<token>`. My user id is `<id>`. Set me as the default chat. Enable it."*
+3. Tell the assistant: *"Set up the Telegram bot. Token is `<token>`. My user id is `<id>`."*
 
 ---
 
@@ -178,30 +183,82 @@ If you don't turn anything on, the app behaves exactly like vanilla RikkaHub. Ca
 
 | | |
 |---|---|
-| **Architecture** | arm64 or x86_64 |
-| **Android** | 8.0+ (API 26), targets API 37 |
-| **Storage** | ~80 MB |
-| **LLM Provider** | OpenAI, Google, Anthropic, OpenRouter, Codex, Grok, Ollama, or any OpenAI-compatible endpoint. OR a Google account sign-in instead of a Gemini API key. OR Gemini Nano via AICore on Pixel 8/9/10+ |
+| **Architecture** | `arm64-v8a` only |
+| **Android** | 8.0+ (minSdk 26), targetSdk 37, compileSdk 37 |
+| **Storage** | ~50 MB installed, ~80 MB during use |
+| **LLM Provider** | Any OpenAI-compatible endpoint, OpenAI, Google, Anthropic, OpenRouter, Codex, Grok, Ollama, or a local LiteRT model |
 
 ---
 
 ## Languages
 
-The interface ships in **English, 简体中文, 繁體中文, 日本語, 한국어, Русский, and العربية**. The app follows your system language and falls back to English. RTL languages (Arabic, Persian, Urdu) render correctly in chat — code blocks stay LTR. Arabic now covers the full interface rather than a subset.
-
-Screen readers are supported throughout: icon-only buttons, attachment chips, and the media and speech controls carry spoken labels, so the app is navigable with TalkBack.
+The interface ships in **English, 简体中文, 繁體中文, 日本語, 한국어, Русский, and العربية**. RTL languages render correctly in chat — code blocks stay LTR.
 
 ---
 
 ## Building from Source
 
-Requires [bun](https://bun.sh) and [pnpm](https://pnpm.io) on your PATH — bun installs the web-ui dependencies, pnpm builds the bundle.
+### Toolchain
+
+| | |
+|---|---|
+| JDK | 21 |
+| Android SDK | Platform 37, Build-Tools 37.0.0 |
+| NDK | 28.2.13676358 |
+| Web UI | [bun](https://bun.sh) |
+
+Submodules must be initialised, including `material3/material-color-utilities` and `llama-cpp/native/llama.cpp`:
 
 ```bash
-git clone https://github.com/ExTV/rikkahub-agent.git
-cd rikkahub-agent
-./gradlew :app:installDebug
+git clone --recurse-submodules https://github.com/jiaojiaxun/rikkahub-Mess-with-branches.git
+cd rikkahub-Mess-with-branches
+git checkout fix/batch1
 ```
+
+### Apply the patch series first
+
+The source tree on `fix/batch1` is assembled by the patch scripts, in order. The workflow rewrites each script's `exit(1)` to `exit(0)` so a skip never blocks the build, then runs them all:
+
+```bash
+sed -i 's/exit(1)/exit(0)/g' scripts/patch_*.py
+for f in scripts/patch_chat_ui_tools.py \
+         scripts/patch_local_tool_page.py \
+         scripts/patch_skin_store_init.py \
+         scripts/patch_chat_page_html.py \
+         $(ls scripts/patch_batch*.py | sort -V); do
+  python3 "$f"
+done
+```
+
+If you skip this step the project will not compile — the patches add classes the Kotlin sources reference.
+
+### Build
+
+```bash
+cd web-ui && bun install --registry=https://registry.npmjs.org && bun run build && cd ..
+./gradlew :app:assembleRelease
+```
+
+The APK lands in `app/build/outputs/apk/release/app-release.apk`.
+
+> Building the release variant runs R8, which needs roughly 3 GB of heap. On a 4 GB machine it gets killed by the OOM reaper — either raise the heap or build with `-x lintVitalRelease -x lintVitalAnalyzeRelease` and a minimal `max-workers`.
+
+---
+
+## Release pipeline
+
+`.github/workflows/build-apk.yml` builds and publishes automatically.
+
+| | |
+|---|---|
+| **Triggers** | push to `fix/**`, `port/**`, `feat/chat-dual-mode-html` |
+| **Steps** | submodules → JDK 21 → signing → rewrite `exit(1)` → 400 patch scripts → snapshot branch → compile / R8 / unit tests → publish |
+| **Tag** | `fix-batch1-run<GITHUB_RUN_NUMBER>` |
+| **Release title** | `fix/batch1 build (run N)`, marked pre-release |
+| **Asset** | `app-release.apk` |
+| **Version stamp** | `versionCode = 181 × 100000 + run`, `versionName = 2.4.14+runN` |
+
+The version stamp comes from `scripts/patch_batch132.py`, so every artifact from CI is monotonic and can upgrade over the previous one — provided both were signed with the same key.
 
 ---
 
@@ -212,15 +269,23 @@ Stands on the shoulders of giants:
 | Project | Role |
 |---|---|
 | [RikkaHub](https://github.com/rikkahub/rikkahub) | The upstream chat client this forks |
+| [ExTV/rikkahub-agent](https://github.com/ExTV/rikkahub-agent) | The agent layer this fork builds on |
 | [cron-utils](https://github.com/jmrozanec/cron-utils) | Cron parser for the scheduler |
-| [whisper.cpp](https://github.com/ggerganov/whisper.cpp) | On-device speech-to-text via Termux |
+| [whisper.cpp](https://github.com/ggerganov/whisper.cpp) | On-device speech-to-text |
 | [Termux](https://github.com/termux/termux-app) | Shell + package manager |
 | [JSch (mwiede fork)](https://github.com/mwiede/jsch) | Native SSH client |
-| [FlorisBoard](https://github.com/florisboard/florisboard) | Base for the companion [agent-keyboard](https://github.com/ExTV/agent-keyboard) |
+| [FlorisBoard](https://github.com/florisboard/florisboard) | Base for the companion agent keyboard |
 
-This fork is unaffiliated with upstream RikkaHub maintainers. All credit for the underlying chat client, provider abstraction, and UI design goes to the upstream team.
+This fork is unaffiliated with upstream RikkaHub maintainers. All credit for the underlying chat client, provider abstraction and UI design goes to the upstream team.
 
 代码部分衍生自 [ExTV/rikkahub-agent](https://github.com/ExTV/rikkahub-agent) 与 [AAAelina/rikkahub-agent](https://github.com/AAAelina/rikkahub-agent)（AGPL-3.0）。
+
+### 中文速览
+
+- **这是什么**：RikkaHub 的 Agent 增强分支，`fix/batch1` 是主发布线。
+- **界面**：iOS 26 Liquid Glass 皮肤，纯白背景 + 玻璃分层；只改外观，功能不变，主题可切换回原版。
+- **怎么装**：去 Releases 下载最新的 `app-release.apk`。**装不上就先卸载旧版**——CI 的签名不一定和上一版相同，卸载前记得备份聊天记录。
+- **怎么编**：先按顺序跑完 `scripts/patch_*.py`（约 400 个），再 `./gradlew :app:assembleRelease`，否则编译不过。
 
 ---
 
