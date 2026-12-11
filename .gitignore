@@ -46,4 +46,3 @@ app/google-services.json
 .patch_out.log
 ci-build.log
 *.log
-!gradle/wrapper/gradle-wrapper.jar
