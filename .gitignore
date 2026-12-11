@@ -41,3 +41,8 @@ app/google-services.json
 
 # bun.lock is generated from the tracked pnpm-lock.yaml on clean checkouts
 /web-ui/bun.lock
+
+# --- CI scratch output: build/patch logs must never be committed ---
+.patch_out.log
+ci-build.log
+*.log

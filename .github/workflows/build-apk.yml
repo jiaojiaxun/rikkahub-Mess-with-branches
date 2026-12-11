@@ -128,15 +128,16 @@ jobs:
       # On failure the offending script's tail output is surfaced as a check annotation,
       # because anonymous log download is not available for this repo.
       #
-      # warn-only policy (2026-10-11): sed converts all scripts' exit(1) → exit(0)
-      # before execution, so anchor mismatches never block the build chain.
-      # tee (2026-10-17): script output is teed to the Actions stream AND
-      # .patch_out.log, so a script's own "::error::" lines reach GitHub and become
-      # annotations (the plain redirect swallowed them; anchor misses were silent).
-      - name: Convert scripts to warn-only (exit(1) → exit(0))
+      # Fail-closed policy (2026-12-11): the previous "sed exit(1) -> exit(0)" step was
+      # removed. It silently turned every anchor miss into a green build and shipped
+      # APKs with missing features. Scripts must exit non-zero on failure.
+      - name: Verify patch scripts fail closed
         run: |
-          sed -i 's/exit(1)/exit(0)/g' scripts/patch_*.py
-          echo "Converted all patch scripts to warn-only"
+          set -euo pipefail
+          if grep -rn 'exit(1)' scripts/patch_*.py; then
+            echo "::error::patch scripts were rewritten to warn-only; use raise SystemExit(1)"
+            exit 1
+          fi
 
       - name: Apply source patches
         run: |
@@ -165,6 +166,7 @@ jobs:
       # GITHUB_TOKEN pushes do not trigger workflows, so no build loop. if: always()
       # so even a failed run leaves its state behind (the most valuable one).
       # continue-on-error: a transient push failure must never block the compile chain.
+      # .patch_out.log is gitignored, so git add -A will not publish CI scratch output.
       - name: Snapshot patched sources
         if: always()
         continue-on-error: true
