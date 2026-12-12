@@ -1,57 +1,42 @@
 package me.rerere.rikkahub.ui.components.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.rikkahub.ui.theme.CustomColors
-import me.rerere.rikkahub.ui.theme.IosMetrics
-import me.rerere.rikkahub.ui.theme.IosRadius
-import me.rerere.rikkahub.ui.theme.liquidGlass
-import me.rerere.rikkahub.ui.theme.LocalDarkMode
 
-/**
- * iOS「Inset Grouped List」（内嵌分组列表）。
- *
- * HIG 里的 Settings 样式由三部分组成：
- *  1. 页面底色 systemGroupedBackground
- *  2. 一个 10pt 圆角的白色卡片把所有行包在一起
- *  3. 行与行之间是一条从左侧 16pt 开始、0.5pt 的分隔线（不贯穿整行）
- *
- * 可点击的行右侧自动补一个 systemGray 的 chevron，这是 iOS 导航列表最直观的特征。
- */
+private val CardGroupCorner = 20.dp
+private val CardGroupItemSpacing = 2.dp
+private val CardGroupInnerCorner = 4.dp
+
 private data class CardGroupItem(
     val onClick: (() -> Unit)?,
     val modifier: Modifier,
@@ -111,58 +96,51 @@ private class CardGroupScopeImpl : CardGroupScope {
 @Composable
 private fun CardGroupListItem(
     item: CardGroupItem,
+    count: Int,
     index: Int,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
+    val isFirst = index == 0
+    val isLast = index == count - 1
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        if (index > 0) {
-            // iOS 分隔线：0.5pt，左侧让出 16pt（有图标时与文字对齐）
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    start = if (item.leadingContent != null) IosMetrics.separatorInsetWithIcon else IosMetrics.separatorInset
-                ),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val topCorner by animateDpAsState(
+        targetValue = if (isPressed || count == 1 || isFirst) CardGroupCorner else CardGroupInnerCorner,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    val bottomCorner by animateDpAsState(
+        targetValue = if (isPressed || count == 1 || isLast) CardGroupCorner else CardGroupInnerCorner,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+
+    ListItem(
+        headlineContent = item.headlineContent,
+        modifier = item.modifier
+            .fillMaxWidth()
+            .clip(
+                RoundedCornerShape(
+                    topStart = topCorner,
+                    topEnd = topCorner,
+                    bottomStart = bottomCorner,
+                    bottomEnd = bottomCorner,
+                )
             )
-        }
-        ListItem(
-            headlineContent = item.headlineContent,
-            modifier = item.modifier
-                .fillMaxWidth()
-                .heightIn(min = IosMetrics.rowMinHeight)
-                .then(
-                    if (item.onClick != null) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = LocalIndication.current,
-                            onClick = item.onClick,
-                        )
-                    } else Modifier
-                ),
-            overlineContent = item.overlineContent,
-            supportingContent = item.supportingContent,
-            leadingContent = item.leadingContent,
-            trailingContent = when {
-                item.trailingContent != null -> item.trailingContent
-                // 可点击但没有自定义 trailing 的行，补 iOS chevron
-                item.onClick != null -> {
-                    {
-                        Icon(
-                            imageVector = HugeIcons.ArrowRight01,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-                else -> null
-            },
-            colors = item.colors ?: ListItemDefaults.colors(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent
+            .then(
+                if (item.onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = item.onClick,
+                    )
+                } else Modifier
             ),
-        )
-    }
+        overlineContent = item.overlineContent,
+        supportingContent = item.supportingContent,
+        leadingContent = item.leadingContent,
+        trailingContent = item.trailingContent,
+        colors = item.colors ?: CustomColors.listItemColors,
+    )
 }
 
 @Composable
@@ -183,38 +161,19 @@ fun CardGroup(
 
     Column(modifier = modifier) {
         if (title != null) {
-            // iOS 分组标题：13pt、systemGray。中文不用英文全大写那套字距，
-            // letterSpacing 保持 0，否则汉字会被拉散。
-            ProvideTextStyle(MaterialTheme.typography.labelMedium) {
-                Box(
-                    modifier = Modifier.padding(
-                        start = 16.dp,
-                        top = 16.dp,
-                        bottom = 8.dp,
-                    )
-                ) {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.material3.LocalContentColor provides
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    ) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                ProvideTextStyle(MaterialTheme.typography.titleSmallEmphasized) {
+                    Box(modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) {
                         title()
                     }
                 }
             }
-        } else {
-            // 无标题分组补一段与标题等高的留白，否则它上下的节奏会从 32dp 掉到 16dp
-            Spacer(modifier = Modifier.height(IosMetrics.untitledGroupTopGap))
         }
-        // iOS 26：分组列表是一整块悬浮的液态玻璃卡片
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidGlass(shape = RoundedCornerShape(IosRadius.card)),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                scope.items.fastForEachIndexed { index, item ->
-                    CardGroupListItem(item = item, index = index)
-                }
+        val count = scope.items.size
+        scope.items.fastForEachIndexed { index, item ->
+            CardGroupListItem(item = item, count = count, index = index)
+            if (index != count - 1) {
+                Spacer(modifier = Modifier.height(CardGroupItemSpacing))
             }
         }
     }
@@ -232,7 +191,7 @@ private fun CardGroupPreview() {
                 colors = CustomColors.topBarColors,
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -241,7 +200,7 @@ private fun CardGroupPreview() {
         ) {
             CardGroup(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                title = { Text("ABOUT") },
+                title = { Text("About") },
             ) {
                 item(
                     headlineContent = { Text("第一项") },
@@ -253,6 +212,7 @@ private fun CardGroupPreview() {
                 item(
                     onClick = {},
                     headlineContent = { Text("第三项") },
+                    trailingContent = { Text("→") },
                 )
             }
         }
