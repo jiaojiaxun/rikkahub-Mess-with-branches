@@ -27,6 +27,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -90,6 +91,7 @@ import me.rerere.rikkahub.ui.context.Navigator
 import me.rerere.rikkahub.ui.hooks.rememberColorMode
 import me.rerere.rikkahub.ui.theme.ColorMode
 import me.rerere.rikkahub.ui.theme.CustomColors
+import me.rerere.rikkahub.ui.theme.liquidGlassWallpaper
 import me.rerere.rikkahub.utils.joinQQGroup
 import me.rerere.rikkahub.utils.openUrl
 import me.rerere.rikkahub.utils.plus
@@ -102,37 +104,16 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
     val navController = LocalNavController.current
     val settings by vm.settings.collectAsStateWithLifecycle()
 
-    if (settings.launchCount > 100 && (settings.launchCount - settings.sponsorAlertDismissedAt) >= 50) {
-        AlertDialog(
-            onDismissRequest = {
-                vm.updateSettings(settings.copy(sponsorAlertDismissedAt = settings.launchCount))
-            },
-            icon = { Icon(HugeIcons.WavingHand01, null) },
-            title = { Text(stringResource(R.string.setting_page_sponsor_alert_title)) },
-            text = { Text(stringResource(R.string.setting_page_sponsor_alert_desc)) },
-            confirmButton = {
-                Button(onClick = {
-                    vm.updateSettings(settings.copy(sponsorAlertDismissedAt = settings.launchCount))
-                    navController.navigate(Screen.SettingDonate)
-                }) {
-                    Text(stringResource(R.string.setting_page_sponsor_alert_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    vm.updateSettings(settings.copy(sponsorAlertDismissedAt = settings.launchCount))
-                }) {
-                    Text(stringResource(R.string.setting_page_sponsor_alert_dismiss))
-                }
-            },
-        )
-    }
 
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
-                    Text(text = stringResource(R.string.settings))
+                    // iOS Large Title：34pt Bold
+                    Text(
+                        text = stringResource(R.string.settings),
+                        style = MaterialTheme.typography.displaySmall,
+                    )
                 },
                 navigationIcon = {
                     BackButton()
@@ -143,7 +124,11 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                             navController.navigate(Screen.SettingsSearch)
                         }
                     ) {
-                        Icon(HugeIcons.GlobalSearch, stringResource(R.string.accessibility_search))
+                        Icon(
+                            HugeIcons.GlobalSearch,
+                            stringResource(R.string.accessibility_search),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                     }
                     if(settings.developerMode) {
                         IconButton(
@@ -151,16 +136,37 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                                 navController.navigate(Screen.Developer)
                             }
                         ) {
-                            Icon(HugeIcons.Developer, stringResource(R.string.accessibility_developer_options))
+                            Icon(
+                                HugeIcons.Developer,
+                                stringResource(R.string.accessibility_developer_options),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
+                // iOS 26：大标题区和内容同底，避免「上灰下白」的硬分层；
+                // 滚动时只靠内容自身淡出，不加颜色带。
+                colors = if (settings.themeId == "ios") {
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    )
+                } else {
+                    CustomColors.topBarColors
+                }
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = CustomColors.topBarColors.containerColor
+        modifier = Modifier
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .then(
+                if (settings.themeId == "ios") Modifier.liquidGlassWallpaper() else Modifier
+            ),
+        containerColor = if (settings.themeId == "ios") {
+            androidx.compose.ui.graphics.Color.Transparent
+        } else {
+            CustomColors.topBarColors.containerColor
+        }
     ) { innerPadding ->
         // NOTE: SettingsSearchIndex.kt keeps a hand-written mirror of the rows below for the
         // settings search page. Add/remove/rename a row here -> update that file too.
@@ -234,6 +240,28 @@ leadingContent = { Icon(HugeIcons.Sun01, null) },
                 }
             }
 
+            item("phoneControl") { // rhPhone348b: 缩成入口，配置在独立页
+                CardGroup(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    item(
+                        onClick = { navController.navigate(me.rerere.rikkahub.Screen.SettingPhoneControl) },
+                        leadingContent = { Icon(HugeIcons.SmartPhone01, null) },
+                        headlineContent = { Text("手机操控") },
+                        supportingContent = {
+                            Text(
+                                if (me.rerere.rikkahub.phone.PhoneControlStore.enabled) {
+                                    "已开启 · 读屏 / 点击 / 输入"
+                                } else {
+                                    "未开启"
+                                }
+                            )
+                        },
+                    )
+                }
+            }
+
+
             item("modelServices") {
                 CardGroup(
                     modifier = Modifier.padding(horizontal = 8.dp),
@@ -274,17 +302,24 @@ leadingContent = { Icon(HugeIcons.Sun01, null) },
 
             item("advancedServices") {
                 var advancedExpanded by rememberSaveable { mutableStateOf(false) }
-                CollapsibleSettingsDrawer(
-                    expanded = advancedExpanded,
-                    onToggle = { advancedExpanded = !advancedExpanded },
-                    title = { Text(stringResource(R.string.setting_page_advanced_services)) },
-                    description = { Text(stringResource(R.string.setting_page_advanced_services_desc)) },
+                // 与其他分组共用同一张 CardGroup：宽度、圆角、分隔线完全一致；
+                // 展开项作为同一张卡片里的追加行，而不是另起一张窄卡片。
+                CardGroup(
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
-                    CardGroup(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp),
-                    ) {
+                    item(
+                        onClick = { advancedExpanded = !advancedExpanded },
+                        leadingContent = { Icon(HugeIcons.Settings03, null) },
+                        supportingContent = { Text(stringResource(R.string.setting_page_advanced_services_desc)) },
+                        trailingContent = {
+                            Icon(
+                                imageVector = if (advancedExpanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                                contentDescription = null,
+                            )
+                        },
+                        headlineContent = { Text(stringResource(R.string.setting_page_advanced_services)) },
+                    )
+                    if (advancedExpanded) {
                     item(
                         onClick = { navController.navigate(Screen.SettingWeb) },
                         leadingContent = { Icon(HugeIcons.ServerStack01, null) },
@@ -304,11 +339,19 @@ leadingContent = { Icon(HugeIcons.Sun01, null) },
                         headlineContent = { Text(stringResource(R.string.setting_page_tool_approvals)) },
                     )
                     item(
-                        onClick = { navController.navigate(Screen.SettingFiles) },
-                        leadingContent = { Icon(HugeIcons.ImageUpload, null) },
-                        supportingContent = { Text(stringResource(R.string.setting_page_workspace_files_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_page_workspace_files)) },
+                        onClick = { navController.navigate(Screen.SettingScheduledJobs) },
+                        leadingContent = { Icon(HugeIcons.Clock02, null) },
+                        supportingContent = { Text("查看、开关和管理 AI 创建的定时任务") },
+                        headlineContent = { Text("定时任务") }, // rhCronEntry
                     )
+                    /* rhCustomTools (batch213) */
+                    item(
+                        onClick = { navController.navigate(Screen.SettingCustomTools) },
+                        leadingContent = { Icon(HugeIcons.Console, null) },
+                        supportingContent = { Text("让 AI 自己编写 JavaScript 工具并调用") },
+                        headlineContent = { Text("AI 自定义工具") },
+                    )
+                    /* rhScheduledJobs */
                     }
                 }
             }
@@ -340,80 +383,13 @@ leadingContent = { Icon(HugeIcons.Sun01, null) },
                         onClick = { navController.navigate(Screen.SettingAbout) },
                         leadingContent = { Icon(HugeIcons.Clapping01, null) },
                         supportingContent = { Text(stringResource(R.string.setting_page_about_desc)) },
-                        trailingContent = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                var showQQGroupSheet by remember { mutableStateOf(false) }
-                                IconButton(
-                                    onClick = { showQQGroupSheet = true }
-                                ) {
-                                    Icon(
-                                        imageVector = TencentQQIcon,
-                                        contentDescription = stringResource(R.string.accessibility_qq),
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
-                                if (showQQGroupSheet) {
-                                    QQGroupBottomSheet(
-                                        onDismiss = { showQQGroupSheet = false }
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        context.openUrl("https://discord.gg/9weBqxe5c4")
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = DiscordIcon,
-                                        contentDescription = stringResource(R.string.accessibility_discord),
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
-                            }
-                        },
                         headlineContent = { Text(stringResource(R.string.setting_page_about)) },
-                    )
-                    item(
-                        onClick = {
-                            val docUrl = if (java.util.Locale.getDefault().language == "zh") {
-                                "https://docs.rikka-ai.com/zh/introduction"
-                            } else {
-                                "https://docs.rikka-ai.com/introduction"
-                            }
-                            context.openUrl(docUrl)
-                        },
-                        leadingContent = { Icon(HugeIcons.Book01, null) },
-                        supportingContent = { Text(stringResource(R.string.setting_page_documentation_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_page_documentation)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.Log) },
                         leadingContent = { Icon(HugeIcons.Bookshelf01, null) },
                         supportingContent = { Text(stringResource(R.string.setting_page_request_logs_desc)) },
                         headlineContent = { Text(stringResource(R.string.setting_page_request_logs)) },
-                    )
-                    item(
-                        onClick = { navController.navigate(Screen.SettingDonate) },
-                        leadingContent = { Icon(HugeIcons.InLove, null) },
-                        supportingContent = { Text(stringResource(R.string.setting_page_donate_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_page_donate)) },
-                    )
-                    item(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_SEND)
-                            intent.type = "text/plain"
-                            intent.putExtra(Intent.EXTRA_TEXT, shareText)
-                            try {
-                                context.startActivity(Intent.createChooser(intent, share))
-                            } catch (e: ActivityNotFoundException) {
-                                Toast.makeText(context, noShareApp, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        leadingContent = { Icon(HugeIcons.Share04, null) },
-                        supportingContent = { Text(stringResource(R.string.setting_page_share_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_page_share)) },
                     )
                 }
             }
