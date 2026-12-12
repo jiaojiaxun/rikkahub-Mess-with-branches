@@ -24,14 +24,23 @@ jobs:
           set -uo pipefail
           RID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=30" \
             --jq '[.workflow_runs[] | select(.name=="Build APK (dual-mode chat)" and .conclusion=="failure")][0].id')
-          echo "failed_run_id=$RID" > head.txt
+          printf 'failed_run_id=%s\n' "$RID" > head.txt
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID" --jq '.run_number' >> head.txt || true
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID/logs" > logs.zip || true
-          rm -rf logs && mkdir -p logs && unzip -o -q logs.zip -d logs || true
-          grep -rhE '^[^ ]*e: (file|http)|^e: file|Unresolved reference|error: |FAILURE: Build' logs \
-            | head -n 300 > compile_errors.txt || true
-          wc -l compile_errors.txt
-          head -n 40 compile_errors.txt || true
+
+          gh run view "$RID" --log-failed > failed.log 2>&1 || true
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID/logs" > logs.zip 2>/dev/null || true
+          rm -rf logs && mkdir -p logs
+          unzip -o -q logs.zip -d logs 2>/dev/null || true
+
+          : > compile_errors.txt
+          grep -hE '^e: |e: file|Unresolved reference|error: |FAILURE: Build|> Task .* FAILED' \
+            failed.log >> compile_errors.txt 2>/dev/null || true
+          grep -rhE 'e: file|Unresolved reference|error: |FAILURE: Build' \
+            logs >> compile_errors.txt 2>/dev/null || true
+          awk '!seen[$0]++' compile_errors.txt | head -n 300 > compile_errors_dedup.txt || true
+          mv compile_errors_dedup.txt compile_errors.txt
+          wc -l failed.log compile_errors.txt || true
+          head -n 30 compile_errors.txt || true
 
       - name: Publish diagnostics
         run: |
@@ -41,6 +50,7 @@ jobs:
           git checkout -b diag-log || git checkout diag-log
           cp head.txt diag_head.txt || true
           cp compile_errors.txt diag_compile_errors.txt || true
+          cp failed.log diag_failed.log || true
           git add -A
           git commit -m "diag: last failed build errors" || true
           git push --force origin HEAD:refs/heads/diag-log
