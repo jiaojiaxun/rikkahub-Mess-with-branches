@@ -1,0 +1,78 @@
+name: Patch health
+
+# build-apk.yml rewrites every patch script's exit(1) to exit(0), so a script that
+# loses its anchor prints a warning and the build still goes green. This job replays
+# the same script set and counts the ones that failed silently, so a regression
+# shows up as a red check instead of a quiet feature-less APK.
+
+on:
+  push:
+    branches: [feat/chat-dual-mode-html, 'port/**', 'fix/**']
+  workflow_dispatch:
+
+concurrency:
+  group: patch-health-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Measured on 2026-12 against ffcc005: 4 scripts die with FileNotFoundError
+      # (they target WorkspaceTerminalPage.kt, which no longer exists) and 3 lose
+      # their anchor. The budget may only go down. Raise it and you are hiding a
+      # regression rather than fixing it.
+      BROKEN_BUDGET: '7'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Replay patch scripts and count silent failures
+        run: |
+          set -uo pipefail
+
+          # Same rewrite build-apk.yml performs.
+          sed -i 's/exit(1)/exit(0)/g' scripts/patch_*.py
+
+          BROKEN=0
+          LIST=""
+
+          for f in \
+            scripts/patch_chat_ui_tools.py \
+            scripts/patch_local_tool_page.py \
+            scripts/patch_skin_store_init.py \
+            scripts/patch_chat_page_html.py \
+            $(ls scripts/patch_batch*.py 2>/dev/null | grep -v batch390 | sort -V)
+          do
+            [ -f "$f" ] || continue
+            OUT=$(python3 "$f" 2>&1) || true
+            if printf '%s' "$OUT" | grep -qE 'Traceback \\(most recent call last\\)|anchor:missing|anchor not found|pattern not found';
+            then
+              BROKEN=$((BROKEN + 1))
+              LIST="$LIST\n- \`$f\`"
+              echo "::warning file=$f::patch did not apply cleanly"
+            fi
+          done
+
+          echo "### Patch health: $BROKEN silent failure(s)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Budget: $BROKEN_BUDGET. Scripts below lost their anchor or crashed," >> "$GITHUB_STEP_SUMMARY"
+          echo "so whatever they were supposed to add is missing from the APK." >> "$GITHUB_STEP_SUMMARY"
+          printf '%b\n' "$LIST" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$BROKEN" -gt "$BROKEN_BUDGET" ]; then
+            echo "::error::$BROKEN patch scripts failed silently, budget is $BROKEN_BUDGET — a feature is missing from this build"
+            exit 1
+          fi
+
+          if [ "$BROKEN" -lt "$BROKEN_BUDGET" ]; then
+            echo "::notice::only $BROKEN failures now — lower BROKEN_BUDGET to lock the improvement in"
+          fi
+
+          echo "patch health: $BROKEN / budget $BROKEN_BUDGET"
