@@ -1,7 +1,7 @@
 name: Fetch build failure logs
 
-# Reads the log of the most recent failed Build APK run with the runner's own token
-# and publishes the error lines to the diag-log branch (read-only for humans).
+# Grabs the newest Build APK run log with the runner's own token and publishes the
+# interesting lines (patch steps, kotlin errors, gradle failures) to refs/heads/diag-log.
 on:
   push:
     paths:
@@ -17,30 +17,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download last failed build log
+      - name: Download newest build log
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
-          RID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=30" \
-            --jq '[.workflow_runs[] | select(.name=="Build APK (dual-mode chat)" and .conclusion=="failure")][0].id')
-          printf 'failed_run_id=%s\n' "$RID" > head.txt
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID" --jq '.run_number' >> head.txt || true
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=30" > runs.json
+          RID=$(python3 -c "import json;d=json.load(open('runs.json'));rs=[r for r in d['workflow_runs'] if r['name']=='Build APK (dual-mode chat)'];print(rs[0]['id'] if rs else '')")
+          printf 'run_id=%s\n' "$RID" > head.txt
+          python3 -c "import json;d=json.load(open('runs.json'));rs=[r for r in d['workflow_runs'] if r['name']=='Build APK (dual-mode chat)'][:3];open('recent.txt','w').write(chr(10).join('%s %s %s' % (r['run_number'], r['status'], r['conclusion']) for r in rs))"
+          cat recent.txt >> head.txt
 
-          gh run view "$RID" --log-failed > failed.log 2>&1 || true
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID/logs" > logs.zip 2>/dev/null || true
-          rm -rf logs && mkdir -p logs
-          unzip -o -q logs.zip -d logs 2>/dev/null || true
+          gh run view "$RID" --log > full.log 2>&1 || true
+          wc -l full.log >> head.txt
 
-          : > compile_errors.txt
-          grep -hE '^e: |e: file|Unresolved reference|error: |FAILURE: Build|> Task .* FAILED' \
-            failed.log >> compile_errors.txt 2>/dev/null || true
-          grep -rhE 'e: file|Unresolved reference|error: |FAILURE: Build' \
-            logs >> compile_errors.txt 2>/dev/null || true
-          awk '!seen[$0]++' compile_errors.txt | head -n 300 > compile_errors_dedup.txt || true
-          mv compile_errors_dedup.txt compile_errors.txt
-          wc -l failed.log compile_errors.txt || true
-          head -n 30 compile_errors.txt || true
+          : > picked.txt
+          grep -nE '== applying|::error|FAIL |already applied|CHECK OK|CHECK FAIL|Unresolved|^e: |error: |FAILURE: Build|Process completed with exit code|##\[error\]' full.log >> picked.txt 2>/dev/null || true
+          awk '!seen[$0]++' picked.txt | head -n 400 > picked2.txt || true
+          mv picked2.txt picked.txt
+          wc -l picked.txt >> head.txt
+          tail -n 40 picked.txt || true
 
       - name: Publish diagnostics
         run: |
@@ -49,8 +45,9 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b diag-log || git checkout diag-log
           cp head.txt diag_head.txt || true
-          cp compile_errors.txt diag_compile_errors.txt || true
-          cp failed.log diag_failed.log || true
+          cp recent.txt diag_recent.txt || true
+          cp picked.txt diag_picked.txt || true
+          tail -n 400 full.log > diag_tail.log 2>/dev/null || true
           git add -A
-          git commit -m "diag: last failed build errors" || true
+          git commit -m "diag: newest build log" || true
           git push --force origin HEAD:refs/heads/diag-log
