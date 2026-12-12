@@ -1,7 +1,6 @@
 name: Fetch build failure logs
 
-# Grabs the newest Build APK run log with the runner's own token and publishes the
-# interesting lines (patch steps, kotlin errors, gradle failures) to refs/heads/diag-log.
+# Publishes the log of the newest *completed* Build APK run to refs/heads/diag-log.
 on:
   push:
     paths:
@@ -17,26 +16,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download newest build log
+      - name: Download newest completed build log
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=30" > runs.json
-          RID=$(python3 -c "import json;d=json.load(open('runs.json'));rs=[r for r in d['workflow_runs'] if r['name']=='Build APK (dual-mode chat)'];print(rs[0]['id'] if rs else '')")
-          printf 'run_id=%s\n' "$RID" > head.txt
-          python3 -c "import json;d=json.load(open('runs.json'));rs=[r for r in d['workflow_runs'] if r['name']=='Build APK (dual-mode chat)'][:3];open('recent.txt','w').write(chr(10).join('%s %s %s' % (r['run_number'], r['status'], r['conclusion']) for r in rs))"
-          cat recent.txt >> head.txt
-
-          gh run view "$RID" --log > full.log 2>&1 || true
-          wc -l full.log >> head.txt
-
-          : > picked.txt
-          grep -nE '== applying|::error|FAIL |already applied|CHECK OK|CHECK FAIL|Unresolved|^e: |error: |FAILURE: Build|Process completed with exit code|##\[error\]' full.log >> picked.txt 2>/dev/null || true
-          awk '!seen[$0]++' picked.txt | head -n 400 > picked2.txt || true
-          mv picked2.txt picked.txt
-          wc -l picked.txt >> head.txt
-          tail -n 40 picked.txt || true
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=40" > runs.json
+          python3 - <<'PY'
+import json
+rows = []
+d = json.load(open('runs.json'))
+for r in d.get('workflow_runs', []):
+    if r.get('name') == 'Build APK (dual-mode chat)':
+        rows.append((r['run_number'], r['status'], str(r['conclusion']), r['id']))
+rows.sort(reverse=True)
+open('recent.txt', 'w').write(chr(10).join('%s %s %s %s' % t for t in rows[:6]))
+done = [t for t in rows if t[1] == 'completed']
+open('rid.txt', 'w').write(str(done[0][3]) if done else '')
+print(open('recent.txt').read())
+PY
+          cat recent.txt > head.txt
+          RID=$(cat rid.txt)
+          echo "rid=$RID" >> head.txt
+          if [ -n "$RID" ]; then
+            gh run view "$RID" --log > full.log 2>&1 || true
+            wc -l full.log >> head.txt
+            : > picked.txt
+            grep -nE '== applying|::error|FAIL |already applied|CHECK OK|CHECK FAIL|Unresolved|^e: |error: |FAILURE: Build|##\[error\]|Process completed with exit code|BUILD SUCCESSFUL' full.log >> picked.txt 2>/dev/null || true
+            awk '!seen[$0]++' picked.txt | head -n 400 > picked2.txt || true
+            mv picked2.txt picked.txt
+            wc -l picked.txt >> head.txt
+            tail -n 30 picked.txt || true
+          fi
 
       - name: Publish diagnostics
         run: |
@@ -46,8 +57,8 @@ jobs:
           git checkout -b diag-log || git checkout diag-log
           cp head.txt diag_head.txt || true
           cp recent.txt diag_recent.txt || true
-          cp picked.txt diag_picked.txt || true
-          tail -n 400 full.log > diag_tail.log 2>/dev/null || true
+          cp picked.txt diag_picked.txt 2>/dev/null || true
+          tail -n 500 full.log > diag_tail.log 2>/dev/null || true
           git add -A
-          git commit -m "diag: newest build log" || true
+          git commit -m "diag: newest completed build log" || true
           git push --force origin HEAD:refs/heads/diag-log
