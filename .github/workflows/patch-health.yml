@@ -2,8 +2,9 @@ name: Patch health
 
 # build-apk.yml rewrites every patch script's exit(1) to exit(0), so a script that
 # loses its anchor prints a warning and the build still goes green. This job replays
-# the same script set and counts the ones that failed silently, so a regression
-# shows up as a red check instead of a quiet feature-less APK.
+# the same script set, counts the ones that failed silently, and — when the count
+# exceeds the budget — cancels the APK build for the same commit so a feature-less
+# APK is never published.
 
 on:
   push:
@@ -16,6 +17,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   audit:
@@ -34,6 +36,7 @@ jobs:
           fetch-depth: 1
 
       - name: Replay patch scripts and count silent failures
+        id: audit
         run: |
           set -uo pipefail
 
@@ -60,14 +63,18 @@ jobs:
             fi
           done
 
-          echo "### Patch health: $BROKEN silent failure(s)" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Budget: $BROKEN_BUDGET. Scripts below lost their anchor or crashed," >> "$GITHUB_STEP_SUMMARY"
-          echo "so whatever they were supposed to add is missing from the APK." >> "$GITHUB_STEP_SUMMARY"
-          printf '%b\n' "$LIST" >> "$GITHUB_STEP_SUMMARY"
+          echo "BROKEN=$BROKEN" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Patch health: $BROKEN silent failure(s)"
+            echo ""
+            echo "Budget: $BROKEN_BUDGET. The scripts listed below lost their anchor or"
+            echo "crashed, so whatever they were supposed to add is missing from the APK."
+            printf '%b\n' "$LIST"
+          } >> "$GITHUB_STEP_SUMMARY"
 
           if [ "$BROKEN" -gt "$BROKEN_BUDGET" ]; then
-            echo "::error::$BROKEN patch scripts failed silently, budget is $BROKEN_BUDGET — a feature is missing from this build"
+            echo "::error::$BROKEN patch scripts failed silently, budget is $BROKEN_BUDGET — this build is missing features"
             exit 1
           fi
 
@@ -76,3 +83,27 @@ jobs:
           fi
 
           echo "patch health: $BROKEN / budget $BROKEN_BUDGET"
+
+      # The APK build takes 15-20 min and this audit takes 2-3, so cancelling here lands
+      # well before the release step. Without it the pipeline publishes a green, shinier
+      # APK that silently dropped a feature.
+      - name: Cancel the APK build for this commit
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          RUNS=$(gh api "repos/$REPO/actions/runs?per_page=100&head_sha=$SHA" \
+            --jq '.workflow_runs[] | select(.name == "Build APK (app-control v2)") | select(.status == "queued" or .status == "in_progress") | .id' 2>/dev/null || true)
+          if [ -z "$RUNS" ]; then
+            echo "::warning::no in-flight APK build found for $SHA"
+            exit 0
+          fi
+          for id in $RUNS; do
+            echo "cancelling APK build run $id"
+            gh api -X POST "repos/$REPO/actions/runs/$id/cancel" >/dev/null 2>&1 \
+              && echo "::notice::cancelled run $id" \
+              || echo "::warning::could not cancel run $id"
+          done
