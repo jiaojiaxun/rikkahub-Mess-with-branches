@@ -1,0 +1,46 @@
+name: Fetch build failure logs
+
+# Reads the log of the most recent failed Build APK run with the runner's own token
+# and publishes the error lines to the diag-log branch (read-only for humans).
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-logs.yml'
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download last failed build log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          RID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=30" \
+            --jq '[.workflow_runs[] | select(.name=="Build APK (dual-mode chat)" and .conclusion=="failure")][0].id')
+          echo "failed_run_id=$RID" > head.txt
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID" --jq '.run_number' >> head.txt || true
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RID/logs" > logs.zip || true
+          rm -rf logs && mkdir -p logs && unzip -o -q logs.zip -d logs || true
+          grep -rhE '^[^ ]*e: (file|http)|^e: file|Unresolved reference|error: |FAILURE: Build' logs \
+            | head -n 300 > compile_errors.txt || true
+          wc -l compile_errors.txt
+          head -n 40 compile_errors.txt || true
+
+      - name: Publish diagnostics
+        run: |
+          set -uo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b diag-log || git checkout diag-log
+          cp head.txt diag_head.txt || true
+          cp compile_errors.txt diag_compile_errors.txt || true
+          git add -A
+          git commit -m "diag: last failed build errors" || true
+          git push --force origin HEAD:refs/heads/diag-log
