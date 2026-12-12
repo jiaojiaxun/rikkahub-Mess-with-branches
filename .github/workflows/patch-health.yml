@@ -51,7 +51,7 @@ jobs:
             scripts/patch_local_tool_page.py \
             scripts/patch_skin_store_init.py \
             scripts/patch_chat_page_html.py \
-            $(ls scripts/patch_batch*.py 2>/dev/null | grep -v batch390 | sort -V)
+            $(ls scripts/patch_batch*.py 2>/dev/null | sort -V)
           do
             [ -f "$f" ] || continue
             OUT=$(python3 "$f" 2>&1) || true
@@ -62,6 +62,19 @@ jobs:
               echo "::warning file=$f::patch did not apply cleanly"
             fi
           done
+
+          # batch390 (iOS 26 UI) does not fail through a traceback or a missing
+          # anchor: it carries the patch inside the script and writes its own verdict.
+          # run683/684/686 proved that a download-based variant can fail while every
+          # other signal stays green, so this check must read the verdict itself.
+          if grep -q 'batch390 ios26 OK' ci_diag_batch390.txt 2>/dev/null; then
+            echo "batch390: $(cat ci_diag_batch390.txt)"
+          else
+            BROKEN=$((BROKEN + 1))
+            REASON=$(cat ci_diag_batch390.txt 2>/dev/null || echo 'no verdict file')
+            LIST="$LIST\n- \`scripts/patch_batch390_ios26_liquid_glass.py\` ($REASON)"
+            echo "::warning file=scripts/patch_batch390_ios26_liquid_glass.py::iOS UI did not land: $REASON"
+          fi
 
           echo "BROKEN=$BROKEN" >> "$GITHUB_OUTPUT"
 
