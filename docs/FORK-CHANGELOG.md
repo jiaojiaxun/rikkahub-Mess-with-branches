@@ -1,6 +1,6 @@
-## Fork changelog (batch 1 - 418)
+## Fork changelog (batch 1 - 422)
 
-422 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
+420 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
 
 ### Interface
 - **iOS 26 Liquid Glass skin** - pure white / black canvas, layered glass surfaces, iOS radius scale and large-title behaviour (batch390, 391).
@@ -15,6 +15,11 @@
 - **Long-context stutter fix** - removed O(n^2) context estimation during streaming (238, 241); Markdown freezes already-closed blocks (242).
 - Plan bar comes first (237); the fold bar expands in place instead of opening a dialog (136).
 - Tool rows show the MCP server avatar (261) and the AI's own display purpose (229, 317).
+
+### Reply prefix and transcript
+- **A regex can force the reply to open with a word, and the model then sees it** - an output regex now rewrites the finished message through `onGenerationFinish`, which is the hook whose return value gets stored. On the next turn the prefix is part of the assistant history the model reads back (419, 420). This is a post-hoc rewrite, not a prefill: the model still starts its reply from whatever it chose; what changes is the stored transcript.
+- **Only the reply just produced is rewritten** - `generateText` hands the transformer the whole conversation, so rewriting every assistant message would retroactively prefix the stored history and show a history the database does not contain. Both hooks now act on `last()` only (422).
+- Output regexes no longer touch the reasoning block: an output rule shapes the visible reply, not the model's private thinking (419).
 
 ### Models and memory
 - **Per-conversation model** with one master switch, and a hard rollback to the old global behaviour when it is off (285, 286, 287, 299).
@@ -45,3 +50,4 @@
 ### Build health
 - Patch failures are no longer silent: they are recorded and surfaced (410), and successful patches report as notices rather than errors (414).
 - Missing `string/title_activity_safe_mode` restored - the single root cause behind a long run of red builds (415).
+- **The build can no longer publish an APK that contains none of the patches** - checkout is pinned to `fix/batch1`, the release tag carries `target_commitish`, and a gate reads `RegexOutputTransformer.kt` after the patch chain and fails the job when either change is missing. Three earlier runs published green releases built from the default branch, which has no `scripts/` directory at all (421).
