@@ -2,6 +2,29 @@
 
 这是一个基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的个人 Android 实验分支，应用显示名称为 **RikkaHub Agent**。仓库包含 AI 对话、工具调用和本地模型等相关代码，主要用于个人折腾与验证；功能可能变化或不完整，不代表上游项目，也不保证稳定性或提供正式发行支持。
 
+## 这个仓库和上游差在哪
+
+先说明一件容易踩坑的事：**本仓库默认分支（`agent-2.4.14-final-public`）是代码基线，不是发布线。** 实际出包的是 `fix/batch1` 分支——它由 400 多个编号补丁脚本依次生成，CI 每次构建都从头 replay 一遍。
+
+相对上游 [RikkaHub](https://github.com/rikkahub/rikkahub)，主要变化集中在四块：
+
+| 方向 | 具体改动 |
+| --- | --- |
+| **界面** | iOS 26 Liquid Glass 皮肤：纯白 / 纯黑画布、玻璃分层、iOS 圆角与大字标题行为；另有两套预设主题（Claude 杂志风、杂志排版），可随时切回原版。 |
+| **Agent 能力** | 设备控制（80+ 工具）、工作流与定时任务、Telegram 机器人、应用内浏览器、Linux 工作区、SSH、手机屏幕操控、子代理、上下文压缩。 |
+| **聊天体验** | 流式输出平滑化、思考抽屉（默认折叠、结束时计时冻结）、每对话独立模型、短期记忆。 |
+| **构建与文案** | 补丁失败可见化（不再静默吞掉）、中文覆盖率提升、请求日志文案修正为 HTTP / HTTPS。 |
+
+打包版本**只包含英文和简体中文**，其余语言在补丁链中被剔除以减小体积。
+
+逐条改动（带补丁编号）见 `fix/batch1` 分支的 [docs/FORK-CHANGELOG.md](https://github.com/jiaojiaxun/rikkahub-Mess-with-branches/blob/fix/batch1/docs/FORK-CHANGELOG.md)。
+
+## 安装包从哪来
+
+去 [Releases](https://github.com/jiaojiaxun/rikkahub-Mess-with-branches/releases) 下载最新的 `app-release.apk`，tag 形如 `fix-batch1-run<编号>`，版本号形如 `2.4.14+runN`。
+
+> **签名提醒**：CI 没配正式签名时回落到临时 debug keystore，两次构建的证书不一定相同。装不上（签名冲突）就先卸载旧版，**卸载前记得备份聊天记录**。应用 ID 是 `excp.rikkahub`，可以和上游 RikkaHub 共存。
+
 ## 项目内容
 
 仓库以 Kotlin 编写，使用 Jetpack Compose 构建 Android 界面。当前代码包含以下方向的模块：
