@@ -1,0 +1,47 @@
+## Fork changelog (batch 1 - 418)
+
+422 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
+
+### Interface
+- **iOS 26 Liquid Glass skin** - pure white / black canvas, layered glass surfaces, iOS radius scale and large-title behaviour (batch390, 391).
+- **Claude magazine preset** - warm cream and terracotta, 24 dp corners, no bounce animation (batch400), plus a **Magazine typography** preset with serif headings and sans body (batch401).
+- **Global font preset switcher** - choose a font preset independently of the theme (batch166, 401).
+- Settings spacing unified to a single 16 dp gutter, three icons replaced, collapse arrows aligned (392, 393); drawer conversation names are readable on dark glass (398).
+- Chat top bar rebuilt as `RhDshChrome` with a shared dock width (300, 318).
+
+### Chat
+- **Smooth streaming** - steady typewriter pacing, finished blocks frozen, new blocks fading in (288); re-entering a live stream no longer replays the whole message (290).
+- **Thought drawer** - drawer-style chain-of-thought, collapsed by default even while streaming, timer freezes when the block ends, live current-activity header (286, 289, 293, 294, 295).
+- **Long-context stutter fix** - removed O(n^2) context estimation during streaming (238, 241); Markdown freezes already-closed blocks (242).
+- Plan bar comes first (237); the fold bar expands in place instead of opening a dialog (136).
+- Tool rows show the MCP server avatar (261) and the AI's own display purpose (229, 317).
+
+### Models and memory
+- **Per-conversation model** with one master switch, and a hard rollback to the old global behaviour when it is off (285, 286, 287, 299).
+- **Short-term memory**, private to each conversation (230, 231, 240).
+- The provider list folds per provider and remembers the state (12); the model picker searches model name, provider, API key and base URL at once (124).
+- Multiple API keys per provider (121); a new provider is de-duplicated with a merge prompt (122).
+- New model support: Claude Opus / Sonnet 5.5, Gemini 4 (10).
+
+### Workspace, terminal, phone
+- **Rootfs download with multi-mirror fallback** - eight mirrors, a dead or crawling source switches automatically, slow-stream detection below roughly 25 KB/s (236).
+- **Install failures are visible** - the failing stage and the stack are shown instead of a progress bar that disappears (399, 416).
+- Workspace aligned with upstream: the busybox farm and the speed cap are gone, timeouts restored (402, 409).
+- **Phone control** - accessibility screen reading plus tap, type and swipe (326 to 336).
+- Local terminal wired into the workspace (359, 362).
+
+### Backup
+- **LITE backup** - text and images only, nothing uploaded (6, 114).
+- WebDAV / S3 uploads run in the background with real progress (9, 135); the "succeeds instantly" bug is fixed (317).
+- Export stats with an ETA prediction (407, 408); after a restore it asks whether to delete the archive (239).
+- Memory ownership after a merged backup is fixed (263).
+
+### Text and localization
+- **Chinese coverage reaches roughly 84 %** of visible strings, with 300+ entries filled across settings, local tools, OAuth and streaming (245, 246, 247, 248, 403).
+- Only **English and Simplified Chinese** are packaged; the remaining locales were dropped to shrink the APK (301).
+- Request-log copy now reads **HTTP / HTTPS**, because the interceptor records both (417, 418).
+- The stale claim that built-in tools only work with Gemini is corrected (404).
+
+### Build health
+- Patch failures are no longer silent: they are recorded and surfaced (410), and successful patches report as notices rather than errors (414).
+- Missing `string/title_activity_safe_mode` restored - the single root cause behind a long run of red builds (415).
