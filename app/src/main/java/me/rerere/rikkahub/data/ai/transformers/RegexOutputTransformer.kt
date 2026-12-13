@@ -26,14 +26,21 @@ object RegexOutputTransformer : OutputMessageTransformer, KoinComponent {
                             part.copy(text = part.text.replaceRegexes(assistant, scope, visual = false))
                         }
 
-                        is UIMessagePart.Reasoning -> {
-                            part.copy(reasoning = part.reasoning.replaceRegexes(assistant, scope, visual = false))
-                        }
-
+                        // Reasoning is deliberately left alone: an output regex is
+                        // meant to shape the visible reply, not the model's thinking.
                         else -> part
                     }
                 }
             )
         }
     }
+
+    // batch420: commit the rewrite
+    // Same pass as visualTransform, but this hook runs after generation finished
+    // and its result is what gets stored. Without it the prefix exists only on
+    // screen and the model never learns it said it.
+    override suspend fun onGenerationFinish(
+        ctx: TransformerContext,
+        messages: List<UIMessage>,
+    ): List<UIMessage> = visualTransform(ctx, messages)
 }
