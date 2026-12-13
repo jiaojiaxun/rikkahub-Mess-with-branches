@@ -33,7 +33,25 @@ This repository is not a plain mirror. It runs three things on top of upstream:
 |---|---|
 | **Agent layer** | The full on-device agent feature set described below (tools, workflows, workspace, Telegram, MCP, sub-agents). |
 | **iOS 26 UI** | A Liquid Glass redesign of the interface — pure white canvas, glass surfaces, iOS large-title behaviour. Visual only: no feature was changed to get it. See [iOS 26 Liquid Glass UI](#ios-26-liquid-glass-ui). |
-| **Patch-driven build** | `fix/batch1` builds the app by replaying ~400 ordered `scripts/patch_*.py` scripts over the source tree, then compiling. Every run is reproducible from the same commit. See [Release pipeline](#release-pipeline). |
+| **Patch-driven build** | `fix/batch1` builds the app by replaying 422 ordered `scripts/patch_*.py` scripts over the source tree, then compiling. Every run is reproducible from the same commit. See [Release pipeline](#release-pipeline). |
+
+---
+
+## Fork changelog (batch 1 - 418)
+
+422 ordered patches sit on top of the agent layer. The short version:
+
+| Area | What changed |
+|---|---|
+| **Interface** | iOS 26 Liquid Glass skin (390, 391); Claude magazine preset (400) and a Magazine typography preset (401); global font preset switcher (166); spacing, icons and drawer contrast cleaned up (392, 393, 398). |
+| **Chat** | Smooth streaming - typewriter pacing, frozen blocks, fade-in (288); thought drawer, collapsed by default, timer freeze, live activity header (286, 289, 293-295); O(n^2) streaming fix (238, 241). |
+| **Models & memory** | Per-conversation model with a master switch and a hard rollback (285-287, 299); short-term memory private to a conversation (230, 231, 240); provider folding (12); multi API keys (121). |
+| **Workspace** | Rootfs download with an eight-mirror fallback and slow-stream detection (236); install failures now show the failing stage and stack (399, 416); busybox farm and speed cap removed (402). |
+| **Phone & terminal** | Accessibility-based phone control - tap, type, swipe (326-336); local terminal wired into the workspace (359, 362). |
+| **Backup** | LITE backup (6, 114); background WebDAV/S3 with real progress (9, 135); export stats with ETA (407, 408). |
+| **Text** | Chinese coverage to roughly 84 %, 300+ entries (245-248, 403); only English and Simplified Chinese are packaged (301); request-log copy corrected to HTTP / HTTPS (417, 418). |
+
+Full breakdown with every batch number: [docs/FORK-CHANGELOG.md](docs/FORK-CHANGELOG.md).
 
 ---
 
@@ -192,7 +210,7 @@ Grab the newest `app-release.apk` from [Releases](https://github.com/jiaojiaxun/
 
 ## Languages
 
-The interface ships in **English, 简体中文, 繁體中文, 日本語, 한국어, Русский, and العربية**. RTL languages render correctly in chat — code blocks stay LTR.
+The packaged build ships **English and 简体中文** only. Upstream carries seven locales; batch301 dropped the rest (日本語, 한국어, Русский, العربية, 繁體中文) to cut the APK size, and the current locale filter keeps just `zh` and `en`. Traditional Chinese strings still exist in the tree but are no longer packaged.
 
 ---
 
@@ -235,6 +253,8 @@ done
 
 If you skip this step the project will not compile — the patches add classes the Kotlin sources reference.
 
+> **Note:** `fix/batch1` carries both the patch scripts and their output. Replaying the scripts on an already-patched tree makes most of them fail on anchors — that is a duplicate application, not a missing feature. See [scripts/README-batches.md](scripts/README-batches.md).
+
 ### Build
 
 ```bash
@@ -258,7 +278,7 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`.
 | | |
 |---|---|
 | **Triggers** | push to `fix/**`, `port/**`, `feat/chat-dual-mode-html`, or manual `workflow_dispatch` |
-| **Steps** | submodules → JDK 21 + bun + pnpm → signing → rewrite `exit(1)` → ~400 patch scripts → snapshot branch → compile / R8 / unit tests → locale audit → publish |
+| **Steps** | submodules → JDK 21 + bun + pnpm → signing → rewrite `exit(1)` → 422 patch scripts → snapshot branch → compile / R8 / unit tests → locale audit → publish |
 | **Tag** | `fix-batch1-run<GITHUB_RUN_NUMBER>` |
 | **Release title** | `fix/batch1 build (run N)`, marked pre-release |
 | **Asset** | `app-release.apk` |
@@ -291,7 +311,9 @@ This fork is unaffiliated with upstream RikkaHub maintainers. All credit for the
 - **这是什么**：RikkaHub 的 Agent 增强分支，`fix/batch1` 是主发布线。
 - **界面**：iOS 26 Liquid Glass 皮肤，纯白背景 + 玻璃分层；只改外观，功能不变，主题可切换回原版。
 - **怎么装**：去 Releases 下载最新的 `app-release.apk`。**装不上就先卸载旧版**——CI 的签名不一定和上一版相同，卸载前记得备份聊天记录。
-- **怎么编**：需要 JDK 21 + SDK 37 + NDK 28，并同时装好 **bun 和 pnpm**；先按顺序跑完 `scripts/patch_*.py`（约 400 个），再 `./gradlew :app:assembleRelease`，否则编译不过。
+- **怎么编**：需要 JDK 21 + SDK 37 + NDK 28，并同时装好 **bun 和 pnpm**；先按顺序跑完 `scripts/patch_*.py`（422 个），再 `./gradlew :app:assembleRelease`，否则编译不过。
+- **这版改了什么**：见 [Fork changelog](#fork-changelog-batch-1---418) 与 [docs/FORK-CHANGELOG.md](docs/FORK-CHANGELOG.md)。重点是 iOS 26 玻璃界面、Claude 杂志风预设、思考抽屉、流式平滑、每对话独立模型、短期记忆、rootfs 多镜像回退、手机操控，以及把中文覆盖率补到约 84%。
+- **语言**：包里只有**英文和简体中文**，其余语言已剔除以减小体积。
 
 ---
 
