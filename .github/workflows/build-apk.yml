@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          # Pin the build to the patch branch. Without this, a workflow_dispatch
+          # run (or any ref the release step does not inherit) silently builds the
+          # repository default branch, which carries no scripts/ directory at all -
+          # the APK then ships without a single patch and still reports SUCCESS.
+          ref: fix/batch1
 
       # The build requires a JDK 21 toolchain with vendor=JetBrains. Gradle used to
       # auto-download it from Foojay, but api.foojay.io now answers HTTP 400 (3
@@ -158,6 +163,26 @@ jobs:
               tail -n 2 .patch_out.log || true
             fi
           done
+
+      # Batch421 guard: prove the reviewed transformer survived the patch chain.
+      # The chain is warn-only by design, so a silently skipped script used to
+      # produce a green build with none of the changes inside. The APK is only
+      # published when this check passes, and the check is cheap (one grep).
+      - name: Verify transformer carries batch419+420
+        run: |
+          set -euo pipefail
+          F=app/src/main/java/me/rerere/rikkahub/data/ai/transformers/RegexOutputTransformer.kt
+          echo "--- $F ---"
+          cat "$F"
+          if ! grep -q 'onGenerationFinish' "$F"; then
+            echo '::error title=batch421::onGenerationFinish missing - the prefix would not be persisted'
+            exit 1
+          fi
+          if grep -q 'is UIMessagePart.Reasoning ->' "$F"; then
+            echo '::error title=batch421::reasoning branch still present - batch419 did not land'
+            exit 1
+          fi
+          echo '::notice title=batch421::transformer carries batch419+420'
 
       # Snapshot: the patched tree is the "true form" that later anchors must match.
       # Push it to refs/heads/snapshot so it is readable via the contents API; the
@@ -309,6 +334,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: fix-batch1-run${{ github.run_number }}
+          # Tag the commit that was actually built, otherwise the tag lands on the
+          # repository default branch and the release cannot be traced back.
+          target_commitish: fix/batch1
           name: fix/batch1 build (run ${{ github.run_number }})
           prerelease: true
           files: app/build/outputs/apk/release/*.apk
