@@ -66,8 +66,13 @@ MARK = "batch427"
 errs = []
 
 
-def edit(path, old, new, label, count=1):
+def edit(path, old, new, label, count=1, skip_if=None):
     src = io.open(path, encoding="utf-8").read()
+    # batch431: old 往往是 new 的子串（new = 新增内容 + old），只看 old 会让
+    # 「已应用」检测失效，第二次重放就会重复插入。必须用独立标记判断。
+    if skip_if and skip_if in src:
+        print("    %-22s already applied" % label)
+        return
     if new in src and old not in src:
         print("    %-22s already applied" % label)
         return
@@ -103,6 +108,7 @@ def main():
     val iosDesignEnabled: Boolean = true,
 """,
         "Settings 字段",
+        skip_if="val iosDesignEnabled",
     )
 
     # 3. Theme.kt: 生效条件 + 下发 CompositionLocal
@@ -228,6 +234,7 @@ def main():
         "import androidx.compose.ui.unit.dp\n",
         "import androidx.compose.ui.unit.dp\nimport me.rerere.rikkahub.ui.theme.LocalIosTheme\n",
         "Switch import",
+        skip_if="import me.rerere.rikkahub.ui.theme.LocalIosTheme",
     )
 
     # 6. ConfirmDialog：非 iOS 走 Material AlertDialog
@@ -295,6 +302,7 @@ def main():
 
             item("phoneControl") { // rhPhone348b: 缩成入口，配置在独立页""",
         "设置页开关",
+        skip_if='Text("iOS 风格界面")',
     )
 
     if errs:
