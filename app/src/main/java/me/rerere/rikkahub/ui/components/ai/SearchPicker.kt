@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
@@ -87,12 +86,21 @@ fun SearchPickerButton(
     model: Model?,
 ) {
     var showSearchPicker by remember { mutableStateOf(false) }
+    // batch423: open straight into the provider list when search is already on.
+    // Every tap used to land on the mode page, so the only route to a provider was
+    // a small text button one level deeper - which is easy to read as "there is no
+    // way to pick a provider at all".
+    var selectingProvider by remember { mutableStateOf(false) }
+    val searchAlreadyOn = enableSearch || model?.tools?.contains(BuiltInTools.Search) == true
     val currentService = settings.searchServices.getOrNull(settings.searchServiceSelected)
 
     ToggleSurface(
         modifier = modifier,
-        checked = enableSearch || model?.tools?.contains(BuiltInTools.Search) == true,
+        checked = searchAlreadyOn,
         onClick = {
+            // Already on: the user almost certainly wants a different provider, so land
+            // on the list. Still off: start from the mode page instead.
+            selectingProvider = searchAlreadyOn
             showSearchPicker = true
         }
     ) {
@@ -131,7 +139,6 @@ fun SearchPickerButton(
             onDismissRequest = { showSearchPicker = false },
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
         ) {
-            var selectingProvider by remember { mutableStateOf(false) }
             AnimatedContent(
                 targetState = selectingProvider,
                 transitionSpec = {
@@ -150,6 +157,10 @@ fun SearchPickerButton(
                         settings = settings,
                         onUpdateSearchService = { index ->
                             onUpdateSearchService(index)
+                            // Picking a provider is itself a request to search locally.
+                            // Without this the choice is stored but never takes effect,
+                            // because the assistant flag is what actually enables search.
+                            if (!enableSearch) onUpdateSearchMode(SearchMode.LOCAL)
                             selectingProvider = false
                         },
                         onBack = { selectingProvider = false }
@@ -257,31 +268,63 @@ private fun SearchPicker(
             }
         }
 
-        if (enableSearch || hasBuiltInSearchEnabled) {
+        if (enableSearch) {
+            // batch423: this used to be a bare TextButton gated on isLocalSearchSelected,
+            // so in a state where the model carried a leftover built-in search flag the
+            // provider list had no entry point at all. It is now a full-width row shown
+            // whenever search is on.
+            val currentService = settings.searchServices.getOrNull(settings.searchServiceSelected)
+            Card(
+                onClick = onSelectProvider,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (currentService != null) {
+                        AutoAIIcon(
+                            name = currentService.displayName,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = HugeIcons.GlobalSearch,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.search_picker_select_provider),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = currentService?.displayName
+                                ?: stringResource(R.string.search_picker_local_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = HugeIcons.ArrowRight01,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (isLocalSearchSelected) {
-                    val currentService = settings.searchServices.getOrNull(settings.searchServiceSelected)
-                    TextButton(onClick = onSelectProvider) {
-                        Text(
-                            text = buildString {
-                                append(stringResource(R.string.search_picker_select_provider))
-                                currentService?.let { append(" · ${it.displayName}") }
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Icon(
-                            imageVector = HugeIcons.ArrowRight01,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .size(16.dp)
-                        )
-                    }
-                }
                 TextButton(
                     onClick = { onUpdateSearchMode(SearchMode.OFF) },
                     colors = ButtonDefaults.textButtonColors(
