@@ -1,8 +1,8 @@
 '''batch436: 修 Select 放进 ListItem.trailing 把左边文字压成竖排
 
 【现象】
-设置 → 手机操控 →「确认方式」那张卡片里，左边一行文字变成竖排，
-一个字一行，卡片被撑得极高：
+设置 → 手机操控 →「确认方式」那张卡片，左边一行文字变成竖排，一字一行，
+卡片被撑得极高：
 
     写
     操
@@ -13,42 +13,46 @@
     ...
 
 【根因】
-Select 内部的 Row 写了 Modifier.fillMaxWidth()。它单独用时没问题（需要撑满一行），
-但被放进 Material3 ListItem 的 trailingContent 时，会向父级要「整行宽度」，
+Select 内部的 Row 写了 Modifier.fillMaxWidth()。单独用时没问题（撑满一行），
+但被放进 Material3 ListItem 的 trailingContent 时，它会向父级要「整行宽度」，
 而 ListItem 内部是 Row { Column(weight(1f)) { 标题 }; trailing } ——
-weight(1f) 是「剩余空间」，trailing 先把自己要的撑满了，剩余就成了 0，
+weight(1f) 分的是「剩余空间」，trailing 先把自己撑满了，剩余就是 0，
 标题列宽 0 → 每个字都换行 → 竖排。
 
-【同一份代码里的三处调用】
-    SettingPage.kt 颜色模式           ← 没给宽度，同样竖排
-    SettingPage.kt 配色风格           ← 有 Modifier.width(120.dp)，正常
-    SettingPhoneControlPage.kt 确认方式 ← 没给宽度，就是截图这个
+【只改一处，因为只有一处真的坏了】
+设置首页「颜色模式」的 Select 末尾本来就有 modifier = Modifier.width(150.dp)，
+「配色风格」那处有 width(120.dp)，两者都正常。只有手机操控这处原来只写了
+padding(start = 8.dp)，没有宽度。
 
-后两处说明当时有人踩到过坑、只补了一个地方。
+[踩过的坑，记下来]
+第一版 436 我只看 sed -n '190,215p' 那 25 行，没看到末尾已有的
+modifier = Modifier.width(150.dp)，于是又补了一个 modifier = Modifier.width(132.dp)，
+同一个调用里出现两个 modifier 参数 → 编译直接失败（run753 FAILURE）。
+教训：判断「有没有某个参数」必须看完整的调用体，不能只看片段。
 
 【修法】
-1. 三处 Select 一律显式给宽度，让它内部的 fillMaxWidth 撑在给定宽度里：
-       颜色模式      132dp（跟随系统 / 浅色 / 深色，最长 4 字）
-       确认方式      160dp（本任务只问一次，7 字 + 图标）
-       配色风格      120dp（原来就有，不动）
-2. 在 Select 的注释里写清：放进 ListItem.trailingContent 必须给宽度，
-   否则会把标题列压成 0。这个坑不写下来，下一个人还会踩。
-3. 顺手统一文案：下拉里的「本任务免确认」、副标题里的「本任务只问一次」
-   说的是同一个档位（ConfirmMode.TASK：第一次确认时提供「本任务内不再问」），
-   统一成「本任务只问一次」，和副标题一致，也避免被读成「完全不问」。
+1. 手机操控那处补宽度：160dp（能放下“本任务只问一次”7 字 + 图标 + 内边距）。
+2. 补 import androidx.compose.foundation.layout.width —— 这个文件原来没用过 width。
+3. 在 Select 的注释里写死这个坑：放进 ListItem.trailingContent 必须自己给宽度。
+4. 统一文案：下拉里的「本任务免确认」与副标题的「本任务只问一次」说的是同一个档位
+   （ConfirmMode.TASK：第一次确认时提供「本任务内不再问」），统一成「本任务只问一次」，
+   避免被读成「完全不问」。
+5. 断言设置首页那个 150dp 还在 —— 它是对的，以后谁都别删。
 
 【不改的】
-- CardGroup 的布局不动：trailing 的元素宽度本来就该由调用方决定，
-  在组件里硬塞 widthIn 会影响所有卡片（包括只需要 52dp 的 Switch）。
-- 顶部那张「2 · 通知」卡片里的截图不是页面元素，是别的应用的悬浮窗，
-  不属于本项目的排版问题。
+- 设置首页那两处 Select（150dp / 120dp 都正常）。
+- CardGroup 的布局：trailing 宽度该由调用方决定，在组件里硬塞 widthIn
+  会把只需要 52dp 的 Switch 也一起影响。
+- 截图里「2 · 通知」卡片上的游戏画面是别的应用的悬浮窗，不是页面元素。
 
 【验证锚点】
-编译通过；三处 Select 都有显式宽度；下拉选项文字与副标题一致。
+编译通过；手机操控的 Select 有 160dp；下拉选项文案与副标题一致；
+设置首页 150dp 仍在；没有任何 Select 调用体里出现两个 modifier。
 '''
 
 import io
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -77,25 +81,7 @@ def edit(path, old, new, label, count=1, skip_if=None):
 def main():
     print("== " + MARK + ": Select 宽度")
 
-    # 1. 颜色模式：132dp
-    edit(
-        SETTING,
-        """                                },
-                                optionToString = {
-                                    when (it) {
-                                        ColorMode.SYSTEM""",
-        """                                },
-                                // batch436: 不给宽度的话，Select 内部的 fillMaxWidth 会向 ListItem
-                                // 要整行宽度，把左边“颜色模式”那一列压成 0，文字逐字换行。
-                                modifier = Modifier.width(132.dp),
-                                optionToString = {
-                                    when (it) {
-                                        ColorMode.SYSTEM""",
-        "颜色模式加宽度",
-        skip_if="batch436: 不给宽度的话",
-    )
-
-    # 2a. 补 width 的 import（这个文件原来没用过 width）
+    # 1. 补 width 的 import
     edit(
         PHONE,
         "import androidx.compose.foundation.layout.padding\n",
@@ -104,7 +90,7 @@ def main():
         skip_if="import androidx.compose.foundation.layout.width\n",
     )
 
-    # 2b. 确认方式：160dp（原来只有 padding）
+    # 2. 确认方式：160dp（原来只有 padding，没有宽度）
     edit(
         PHONE,
         """                                modifier = Modifier.padding(start = 8.dp),
@@ -113,8 +99,8 @@ def main():
                     )
                     item(
                         headlineContent = { Text("允许操作系统设置") },""",
-        """                                // batch436: 同上。这里原来只有 padding，Select 内部会撑满整行，
-                                // 把“写操作的确认”压成一字一行。
+        """                                // batch436: 这里原来只有 padding。Select 内部用 fillMaxWidth，
+                                // 放进 ListItem.trailing 会索取整行宽度，把“写操作的确认”压成一字一行。
                                 modifier = Modifier.padding(start = 8.dp).width(160.dp),
                             )
                         },
@@ -122,10 +108,10 @@ def main():
                     item(
                         headlineContent = { Text("允许操作系统设置") },""",
         "确认方式加宽度",
-        skip_if="batch436: 同上。这里原来只有 padding",
+        skip_if=".width(160.dp)",
     )
 
-    # 3. 文案统一：本任务免确认 -> 本任务只问一次
+    # 3. 文案统一
     edit(
         PHONE,
         """                                        me.rerere.rikkahub.phone.ConfirmMode.TASK -> "本任务免确认\"""",
@@ -134,7 +120,7 @@ def main():
         skip_if='ConfirmMode.TASK -> "本任务只问一次"',
     )
 
-    # 4. Select 注释，把坑写下来
+    # 4. Select 注释
     edit(
         SELECT,
         """@Composable
@@ -167,14 +153,29 @@ fun <T> Select(
     phone_src = io.open(PHONE, encoding="utf-8").read()
     select_src = io.open(SELECT, encoding="utf-8").read()
 
-    if "modifier = Modifier.width(132.dp)" not in setting_src:
-        errs.append("颜色模式宽度没落地")
-    if ".width(160.dp)" not in phone_src:
-        errs.append("确认方式宽度没落地")
-    if '"本任务免确认"' in phone_src:
-        errs.append("旧文案还在")
-    if "注意宽度：内部 Row 用了 fillMaxWidth()" not in select_src:
-        errs.append("Select 注释没落地")
+    checks = [
+        (".width(160.dp)" in phone_src, "确认方式宽度没落地"),
+        ("import androidx.compose.foundation.layout.width\n" in phone_src, "width import 没落地"),
+        ('"本任务免确认"' not in phone_src, "旧文案还在"),
+        ("注意宽度：内部 Row 用了 fillMaxWidth()" in select_src, "Select 注释没落地"),
+        ("modifier = Modifier.width(150.dp)" in setting_src, "设置首页颜色模式的 150dp 丢了"),
+        (setting_src.count("options = ColorMode.entries") == 1, "颜色模式 Select 不止一处"),
+    ]
+    for ok, msg in checks:
+        if not ok:
+            errs.append(msg)
+
+    # 逐个 Select 调用体里 modifier 不能重复（这就是 run753 失败的原因）
+    for name, src in (("SettingPage", setting_src), ("SettingPhoneControlPage", phone_src)):
+        for m in re.finditer(r"Select\(", src):
+            depth, i = 1, m.end()
+            while i < len(src) and depth:
+                depth += {"(": 1, ")": -1}.get(src[i], 0)
+                i += 1
+            body = src[m.end():i - 1]
+            n = body.count("modifier =")
+            if n > 1:
+                errs.append("%s 里有 Select 传了 %d 个 modifier" % (name, n))
 
     if errs:
         print("    FAILED:")
