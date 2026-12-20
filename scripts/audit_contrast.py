@@ -1,14 +1,16 @@
 '''配色对比度闸门：按 WCAG 2.2 AA 验关键组合，不达标就让 CI 红。
 
-检查两类，规则直接抄规范：
-1. WCAG 1.4.11 非文本对比（SC 1.4.11, AA, 3:1）——玻璃描边是分组卡片的轮廓线，
-   浅色白底、深色深底上都必须 ≥ 3.0，低于这个值就是“看得见但看不清”。
-2. WCAG 1.4.3 正文对比（SC 1.4.3, AA, 4.5:1）——onX 系列压在自己的 X 上。
-   色板原值允许不达标，但经过 batch433 的运行时兜底（readableOnColor 在黑/白里择优）
-   之后必须 ≥ 4.5，否则说明底色本身太浅或太深，兜不住。
+检查三类：
+1. SC 1.4.11 非文本（AA，3:1）——玻璃描边是分组卡片的轮廓线，浅色白底、
+   深色深底上都必须 ≥ 3.0，低于这个值就是"看得见但看不清"。
+2. SC 1.4.3 正文（AA，4.5:1）——onX 系列压在自己的 X 上。色板原值允许不达标，
+   但经过 batch433 的运行时兜底（readableOnColor 在黑/白里择优）之后必须 ≥ 4.5。
+3. SC 1.4.3 次要文字（AA，4.5:1）——onSurfaceVariant 经 batch435 校准后，
+   对 surface 家族里最亮的容器也必须 ≥ 4.5。
 
-阈值不四舍五入：4.499 视为不合格。
-输出所有明细，方便对着日志调；只有上述硬性项不达标才 exit 1。
+阈值按原始值直接比，不做取整：4.49 就是不够。
+说明：WCAG 本身只定义阈值，没有明文写"不得四舍五入"；这条是做工具时的实践
+（WebAIM 等对比度工具均保留两位小数比较），写在这里是为了让判读口径固定。
 '''
 
 import glob
@@ -143,6 +145,56 @@ def check_foregrounds(fails, notes):
         print("  文本对比（兜底后）: %d 组已验" % checked)
 
 
+def _readable_on(fg, bg, target=4.5):
+    """复刻 Theme.kt 里 batch435 readableOn 的行为，用于验证它确实能兜住。"""
+    if contrast(fg, bg) >= target:
+        return fg, 0
+    darken = luminance(bg) > 0.5
+    r, g, b = _rgb(fg)
+
+    def clamp(v):
+        return max(0, min(255, v))
+
+    for n in range(1, 65):
+        if darken:
+            r, g, b = r * 0.94, g * 0.94, b * 0.94
+        else:
+            r, g, b = r + (255 - r) * 0.10, g + (255 - g) * 0.10, b + (255 - b) * 0.10
+        cur = "%02X%02X%02X" % tuple(round(clamp(x)) for x in (r, g, b))
+        if contrast(cur, bg) >= target:
+            return cur, n
+    return "%02X%02X%02X" % tuple(round(clamp(x)) for x in (r, g, b)), 64
+
+
+CONTAINERS = (
+    "surface", "background",
+    "surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer",
+    "surfaceContainerHigh", "surfaceContainerHighest", "surfaceVariant",
+)
+
+
+def check_surface_variant(fails):
+    """SC 1.4.3：次要文字经 435 校准后，对最亮的容器也要 >= 4.5"""
+    checked = 0
+    for path in sorted(glob.glob(os.path.join(PRESETS, "*.kt"))):
+        theme = os.path.basename(path)[:-3].replace("Theme", "")
+        for mode, fields in _parse_theme(path).items():
+            fg = fields.get("onSurfaceVariant")
+            if not fg:
+                continue
+            cands = [fields[k] for k in CONTAINERS if k in fields]
+            if not cands:
+                continue
+            lightest = max(cands, key=luminance)
+            out, steps = _readable_on(fg, lightest)
+            c = contrast(out, lightest)
+            checked += 1
+            if c < 4.5:
+                fails.append("%s/%s onSurfaceVariant 校准 %d 次后仍 %.2f : 1（对最亮容器 #%s）"
+                             % (theme, mode, steps, c, lightest))
+    print("  onSurfaceVariant（435 校准后）: %d 组已验" % checked)
+
+
 def main():
     print("== WCAG 2.2 AA 配色闸门 ==")
     fails, notes = [], []
@@ -152,6 +204,9 @@ def main():
 
     print("\n[2] 正文对比（SC 1.4.3, 4.5:1）")
     check_foregrounds(fails, notes)
+
+    print("\n[3] 次要文字（SC 1.4.3, 4.5:1，batch435 校准后）")
+    check_surface_variant(fails)
 
     for n in notes:
         print("  note: " + n)
