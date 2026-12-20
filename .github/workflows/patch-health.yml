@@ -55,10 +55,10 @@ jobs:
           do
             [ -f "$f" ] || continue
             OUT=$(python3 "$f" 2>&1) || true
-            if printf '%s' "$OUT" | grep -qE 'Traceback \\(most recent call last\\)|anchor:missing|anchor not found|pattern not found';
+            if printf '%s' "$OUT" | grep -qE 'Traceback \(most recent call last\)|anchor:missing|anchor not found|pattern not found';
             then
               BROKEN=$((BROKEN + 1))
-              LIST="$LIST\n- \`$f\`"
+              LIST="$LIST\n- `$f`"
               echo "::warning file=$f::patch did not apply cleanly"
             fi
           done
@@ -72,7 +72,7 @@ jobs:
           else
             BROKEN=$((BROKEN + 1))
             REASON=$(cat ci_diag_batch390.txt 2>/dev/null || echo 'no verdict file')
-            LIST="$LIST\n- \`scripts/patch_batch390_ios26_liquid_glass.py\` ($REASON)"
+            LIST="$LIST\n- `scripts/patch_batch390_ios26_liquid_glass.py` ($REASON)"
             echo "::warning file=scripts/patch_batch390_ios26_liquid_glass.py::iOS UI did not land: $REASON"
           fi
 
@@ -100,6 +100,30 @@ jobs:
       # The APK build takes 15-20 min and this audit takes 2-3, so cancelling here lands
       # well before the release step. Without it the pipeline publishes a green, shinier
       # APK that silently dropped a feature.
+      - name: Idempotency probe (report only)
+        # Replaying the whole patch set must not change the tree any further.
+        # A patch whose "already applied" guard is wrong re-inserts its block,
+        # which only surfaces much later as a duplicate declaration at compile
+        # time. Report only for now: older scripts may not all be idempotent yet.
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          before=$(git diff --numstat | awk '{a+=$1+$2} END {print a+0}')
+          for s in scripts/patch_*.py; do python3 "$s" >/dev/null 2>&1 || true; done
+          after=$(git diff --numstat | awk '{a+=$1+$2} END {print a+0}')
+          echo "tree delta before=$before after=$after"
+          if [ "$after" -ne "$before" ]; then
+            echo "::warning::replaying patches added $((after-before)) changed lines - a patch is not idempotent"
+          else
+            echo "::notice::all patches are idempotent"
+          fi
+
+      # 配色不能停在"我看着还行"。WCAG 2.2 AA 对正文要 4.5:1，对非文本（输入框边框、
+      # 开关轮廓、焦点环）要 3:1；低于阈值就是"看得见但看不清"，用户会直接来问
+      # "为什么我看不到我发的字"。把关键组合写死成断言，谁把颜色改回去这一步就红。
+      - name: Colour contrast gate (WCAG 2.2 AA)
+        run: python3 scripts/audit_contrast.py
+
       - name: Cancel the APK build for this commit
         if: failure()
         env:
