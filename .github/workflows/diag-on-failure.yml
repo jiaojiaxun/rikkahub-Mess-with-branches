@@ -1,0 +1,43 @@
+name: Diag log
+
+# build-apk 失败时，把失败那一次的日志抽取后推到 refs/heads/diag-log，
+# 这样不用 API、不用登录也能用 raw 读到真实的 Kotlin 报错。
+# 注意：workflow_run 只有在默认分支上的文件才会生效。
+on:
+  workflow_run:
+    workflows:
+      - Build APK (app-control v2)
+      - Build APK (dual-mode chat)
+    types: [completed]
+
+jobs:
+  dump:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/batch1
+
+      - name: Publish failed build log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          RID=${{ github.event.workflow_run.id }}
+          echo "run=$RID" > diag_report.txt
+          gh run view "$RID" --log > full.log 2>&1 || true
+          wc -l full.log >> diag_report.txt
+          echo '--- picked ---' >> diag_report.txt
+          grep -nE 'error: |e: file:|Unresolved reference|FAILURE: Build|Process completed with exit code|== applying|Patch failed|ANCHOR' full.log | awk '!seen[$0]++' | head -n 300 >> diag_report.txt || true
+          echo '--- tail ---' >> diag_report.txt
+          tail -n 120 full.log >> diag_report.txt || true
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B diag-log
+          git add -f diag_report.txt
+          git commit -m "diag: run $RID" || true
+          git push --force origin HEAD:refs/heads/diag-log
