@@ -18,7 +18,11 @@ retrying versions:
 * anything else - a 404, say - still fails on the first attempt, because retrying
   a permanent error only makes the diagnosis slower;
 * failures are never cached, so an outage is retried next time rather than being
-  remembered as an answer.
+  remembered as an answer;
+* batch458: when raw.githubusercontent.com itself is the thing that is down (run
+  774 lost `TerminalColors.java` that way), the same path is retried through
+  jsDelivr, which mirrors the same bytes from a different CDN. The mirror answer is
+  cached under the original URL, so the next build does not even try either CDN.
 
 The cache is opt-in. With `RIKKAHUB_NET_CACHE` unset this module returns
 immediately and nothing in the interpreter changes, which is what the local
@@ -33,6 +37,7 @@ source tree of a cached run against an uncached one.
 import hashlib
 import io
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -40,12 +45,19 @@ import urllib.request
 
 _ENV = 'RIKKAHUB_NET_CACHE'
 _RETRY_ENV = 'RIKKAHUB_NET_RETRY'
-_state = {'hit': 0, 'miss': 0, 'err': 0, 'retry': 0}
+_state = {'hit': 0, 'miss': 0, 'err': 0, 'retry': 0, 'mirror': 0}
 
 # Temporary failures we retry instead of giving up on: a runner sharing an IP
 # with every other job in the account gets 429s from raw.githubusercontent.com,
 # and one skipped file is enough to break the Java compile later.
 _RETRY_STATUS = (408, 429, 500, 502, 503, 504)
+
+# batch458: raw.githubusercontent.com is the single most-used host in this build and
+# the only one that has taken it down (run 774). jsDelivr serves the same git blobs
+# over a different CDN and is already used by patch_batch133, so it is a known-good
+# second path rather than a new dependency.
+_MIRROR_RE = re.compile(r'^https?://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)$')
+_MIRROR_TMPL = 'https://cdn.jsdelivr.net/gh/%s/%s@%s/%s'
 
 
 def _attempts():
@@ -53,6 +65,15 @@ def _attempts():
         return max(1, min(8, int(os.environ.get(_RETRY_ENV, '4'))))
     except ValueError:
         return 4
+
+
+def _mirror(url):
+    """jsDelivr equivalent of a raw.githubusercontent.com URL, or None."""
+    match = _MIRROR_RE.match(url)
+    if not match:
+        return None
+    owner, repo, ref, path = match.groups()
+    return _MIRROR_TMPL % (owner, repo, ref, path)
 
 
 def _retry(call, url):
@@ -165,6 +186,36 @@ def _install():
     real_urlretrieve = urllib.request.urlretrieve
     root = _cache_root()
 
+    def _fetch_mirror(target, timeout):
+        """Retry the same blob through jsDelivr. Returns bytes, or None.
+
+        Only reached after the direct download has already failed every attempt,
+        so a mirror that also fails costs one more round trip and nothing else.
+        """
+        alt = _mirror(target)
+        if alt is None:
+            return None
+
+        def _fetch_alt():
+            response = real_urlopen(alt, timeout=timeout)
+            try:
+                return response.read()
+            finally:
+                try:
+                    response.close()
+                except Exception:
+                    pass
+
+        try:
+            payload = _retry(_fetch_alt, alt)
+        except Exception:
+            return None
+        if not payload:
+            return None
+        _state['mirror'] += 1
+        sys.stderr.write('netcache: %s served from jsDelivr (raw host failed)\n' % target)
+        return payload
+
     def urlopen(url, data=None, timeout=None, **kwargs):
         target = _url_of(url)
         # POSTs and non-http schemes (file:, data:) are passed straight through.
@@ -194,8 +245,10 @@ def _install():
         try:
             payload = _retry(_fetch, target)
         except Exception:
-            _state['err'] += 1
-            raise
+            payload = _fetch_mirror(target, timeout)
+            if payload is None:
+                _state['err'] += 1
+                raise
         if payload:
             _state['miss'] += 1
             _store(path, payload)
@@ -230,8 +283,10 @@ def _install():
             try:
                 payload = _retry(_fetch, target)
             except Exception:
-                _state['err'] += 1
-                raise
+                payload = _fetch_mirror(target, None)
+                if payload is None:
+                    _state['err'] += 1
+                    raise
             _state['miss'] += 1
             if payload:
                 _store(path, payload)
@@ -244,9 +299,10 @@ def _install():
     urllib.request.urlretrieve = urlretrieve
 
     def _report():
-        if _state['hit'] or _state['miss'] or _state['err'] or _state['retry']:
-            sys.stderr.write('netcache: %d hit, %d miss, %d retry, %d error\n'
-                             % (_state['hit'], _state['miss'], _state['retry'], _state['err']))
+        if any(_state.values()):
+            sys.stderr.write('netcache: %d hit, %d miss, %d retry, %d mirror, %d error\n'
+                             % (_state['hit'], _state['miss'], _state['retry'],
+                                _state['mirror'], _state['err']))
 
     import atexit
     atexit.register(_report)
