@@ -38,6 +38,7 @@ Three fixes, all reversible by reverting one commit:
 
 import io
 import os
+import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MARK = 'rhBuildRobust456'
@@ -75,6 +76,23 @@ def read(rel):
         return handle.read()
 
 
+def read_committed(rel):
+    """Read a file as committed, not as left by earlier scripts.
+
+    batch448 deletes patch-health.yml and fetch-logs.yml from the working tree
+    during the same step this script runs in, so opening the file directly would
+    fail for reasons that have nothing to do with this batch.
+    """
+    try:
+        out = subprocess.check_output(['git', 'show', 'HEAD:' + rel],
+                                      cwd=ROOT, stderr=subprocess.DEVNULL)
+        return out.decode('utf-8')
+    except Exception:
+        if os.path.exists(os.path.join(ROOT, rel)):
+            return read(rel)
+        raise SystemExit('%s is neither committed nor on disk' % rel)
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     folder = os.path.dirname(path)
@@ -96,7 +114,7 @@ def main():
             raise SystemExit('shim is missing %s (%r)' % (label, needle))
         print('%-16s ok' % label)
 
-    health = read('.github/workflows/patch-health.yml')
+    health = read_committed('.github/workflows/patch-health.yml')
     if '- name: Cancel the APK build' in health:
         raise SystemExit('patch-health.yml still contains the cancel step')
     if 'workflow_dispatch' not in health:
@@ -105,7 +123,7 @@ def main():
         raise SystemExit('patch-health.yml still runs on push')
     print('%-16s ok' % 'patch-health')
 
-    logs = read('.github/workflows/fetch-logs.yml')
+    logs = read_committed('.github/workflows/fetch-logs.yml')
     if 'on:' + NL + '  push:' in logs:
         raise SystemExit('fetch-logs.yml still runs on push')
     print('%-16s ok' % 'fetch-logs')
