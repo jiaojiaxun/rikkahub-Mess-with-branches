@@ -1,21 +1,24 @@
-"""Disk cache for the handful of patch scripts that download upstream files.
+"""Disk cache and retry wrapper for the patch scripts that download upstream files.
 
 Nine scripts in `scripts/` fetch things from the internet while the CI build is
-running: upstream Kotlin sources (batch34, 355b, 357), prebuilt `.so` binaries
-(batch219, 220), a busybox zip (306), and the mirror comparison in batch133.
-Every clean run paid for those downloads again, and every one of them is a way
-for somebody else's outage to turn our build red.
+running: upstream Kotlin and Java sources (batch34, 355b, 357), prebuilt `.so`
+binaries (batch219, 220), a busybox zip (306), and the mirror comparison in
+batch133. Every clean run paid for those downloads again, and every one of them is
+a way for somebody else's outage to turn our build red.
 
 This module is imported automatically by Python at startup whenever its folder
 is on `PYTHONPATH` (`sitecustomize` is a documented hook, not a hack). It
-replaces `urllib.request.urlopen` and `urllib.request.urlretrieve` with cached
-versions:
+replaces `urllib.request.urlopen` and `urllib.request.urlretrieve` with cached,
+retrying versions:
 
 * a URL that has been fetched before is served from disk, no network at all;
-* a URL that has not is fetched exactly once with the original call, and the
-  bytes are stored before being returned;
-* failures are never cached, so an outage is retried next time rather than
-  being remembered as an answer.
+* a URL that has not is fetched with up to four attempts, backing off on 408, 429,
+  5xx and connection errors (run 774 died because one such request was skipped
+  and a Java file never landed);
+* anything else - a 404, say - still fails on the first attempt, because retrying
+  a permanent error only makes the diagnosis slower;
+* failures are never cached, so an outage is retried next time rather than being
+  remembered as an answer.
 
 The cache is opt-in. With `RIKKAHUB_NET_CACHE` unset this module returns
 immediately and nothing in the interpreter changes, which is what the local
@@ -31,10 +34,56 @@ import hashlib
 import io
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 
 _ENV = 'RIKKAHUB_NET_CACHE'
-_state = {'hit': 0, 'miss': 0, 'err': 0}
+_RETRY_ENV = 'RIKKAHUB_NET_RETRY'
+_state = {'hit': 0, 'miss': 0, 'err': 0, 'retry': 0}
+
+# Temporary failures we retry instead of giving up on: a runner sharing an IP
+# with every other job in the account gets 429s from raw.githubusercontent.com,
+# and one skipped file is enough to break the Java compile later.
+_RETRY_STATUS = (408, 429, 500, 502, 503, 504)
+
+
+def _attempts():
+    try:
+        return max(1, min(8, int(os.environ.get(_RETRY_ENV, '4'))))
+    except ValueError:
+        return 4
+
+
+def _retry(call, url):
+    attempts = _attempts()
+    for attempt in range(attempts):
+        try:
+            return call()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in _RETRY_STATUS or attempt == attempts - 1:
+                raise
+            delay = 2 ** attempt
+            retry_after = exc.headers.get('Retry-After') if exc.headers else None
+            try:
+                delay = max(delay, int(retry_after))
+            except (TypeError, ValueError):
+                pass
+            _state['retry'] += 1
+            sys.stderr.write('netcache: %s -> HTTP %d, retrying in %ds (%d/%d)\n'
+                             % (url, exc.code, delay, attempt + 1, attempts))
+            time.sleep(delay)
+        except Exception as exc:
+            if attempt == attempts - 1:
+                sys.stderr.write('netcache: %s failed after %d attempts: %s\n'
+                                 % (url, attempts, exc))
+                raise
+            delay = 2 ** attempt
+            _state['retry'] += 1
+            sys.stderr.write('netcache: %s -> %s, retrying in %ds (%d/%d)\n'
+                             % (url, exc, delay, attempt + 1, attempts))
+            time.sleep(delay)
+    raise RuntimeError('retry loop fell through for %s' % url)
 
 
 def _cache_root():
@@ -131,16 +180,22 @@ def _install():
                     return _CachedResponse(target, cached)
             except OSError:
                 pass
-        try:
+
+        def _fetch():
             response = real_urlopen(url, data=data, timeout=timeout, **kwargs)
-            payload = response.read()
+            try:
+                return response.read()
+            finally:
+                try:
+                    response.close()
+                except Exception:
+                    pass
+
+        try:
+            payload = _retry(_fetch, target)
         except Exception:
             _state['err'] += 1
             raise
-        try:
-            response.close()
-        except Exception:
-            pass
         if payload:
             _state['miss'] += 1
             _store(path, payload)
@@ -161,14 +216,19 @@ def _install():
         if payload:
             _state['hit'] += 1
         else:
-            try:
+            def _fetch():
                 temp_name, _headers = real_urlretrieve(url, None, reporthook, data)
-                with open(temp_name, 'rb') as handle:
-                    payload = handle.read()
                 try:
-                    os.remove(temp_name)
-                except OSError:
-                    pass
+                    with open(temp_name, 'rb') as handle:
+                        return handle.read()
+                finally:
+                    try:
+                        os.remove(temp_name)
+                    except OSError:
+                        pass
+
+            try:
+                payload = _retry(_fetch, target)
             except Exception:
                 _state['err'] += 1
                 raise
@@ -184,9 +244,9 @@ def _install():
     urllib.request.urlretrieve = urlretrieve
 
     def _report():
-        if _state['hit'] or _state['miss'] or _state['err']:
-            sys.stderr.write('netcache: %d hit, %d miss, %d error\n'
-                             % (_state['hit'], _state['miss'], _state['err']))
+        if _state['hit'] or _state['miss'] or _state['err'] or _state['retry']:
+            sys.stderr.write('netcache: %d hit, %d miss, %d retry, %d error\n'
+                             % (_state['hit'], _state['miss'], _state['retry'], _state['err']))
 
     import atexit
     atexit.register(_report)
