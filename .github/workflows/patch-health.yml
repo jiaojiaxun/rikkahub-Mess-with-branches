@@ -1,50 +1,169 @@
-name: Patch health (manual)
+name: Patch health
 
-# Manual only - do not put this back on push.
-#
-# It used to run on every push and fail on every push: the chain has ~137 scripts
-# that exit non-zero by design (build-apk.yml rewrites exit(1) to exit(0) before
-# running them), so the budget check tripped every time. Worse, its last step was
-# "Cancel the APK build for this commit" with `if: failure()` - it only failed to
-# cancel anything because it searched for a workflow named
-# "Build APK (app-control v2)" while this repo's builder is
-# "Build APK (dual-mode chat)". One renamed workflow away from deleting releases.
-#
-# The per-push signal it was reaching for is already produced inside the build:
-# the PatchHealth annotation from batch451 lists every failing script in one line.
-# Run this by hand when you want the full list.
+# build-apk.yml rewrites every patch script's exit(1) to exit(0), so a script that
+# loses its anchor prints a warning and the build still goes green. This job replays
+# the same script set, counts the ones that failed silently, and — when the count
+# exceeds the budget — cancels the APK build for the same commit so a feature-less
+# APK is never published.
 
+# rhAnchorLifeboat457 - this file is manual-only, and its steps are left exactly as
+# they were. Reading it top to bottom you would not guess that, so:
+#
+#   * batch431 inserts an idempotency probe in front of the step named
+#     "Cancel the APK build for this commit" and calls sys.exit(2) if that step is
+#     gone. build-apk.yml rewrites exit(1) to exit(0) before running the chain, but
+#     it does not touch sys.exit(2), and "Apply source patches" is fail-fast - so a
+#     single renamed step fails the whole build before Kotlin is even compiled.
+#     That is exactly how run 776 died.
+#   * batch446 edits the budget block below and then truncates this file at the
+#     comment "The APK build takes 15-20 min ...". So the cancel step is removed at
+#     build time by design, and must stay in the file for the anchors to match.
+#   * The trigger is workflow_dispatch only. It failed on every push for a week, and
+#     its cancel step is one renamed workflow away from killing real releases. The
+#     per-push signal now comes from the PatchHealth annotation that batch451 adds
+#     to build-apk.yml.
+#
+# Rule: never delete text an older patch script anchors on. Change the trigger, or
+# let a later script cut it - keep the text. After any edit here, replay the chain
+# fail-fast (the way CI does) and count non-zero exits, not just "RESULT:" lines.
 on:
   workflow_dispatch:
 
+concurrency:
+  group: patch-health-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+  actions: write
 
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      # Measured on 2026-12 against ffcc005: 4 scripts die with FileNotFoundError
+      # (they target WorkspaceTerminalPage.kt, which no longer exists) and 3 lose
+      # their anchor. The budget may only go down. Raise it and you are hiding a
+      # regression rather than fixing it.
+      BROKEN_BUDGET: '7'
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Replay patch scripts and list the ones that did nothing
+      - name: Replay patch scripts and count silent failures
+        id: audit
         run: |
           set -uo pipefail
+
+          # Same rewrite build-apk.yml performs.
           sed -i 's/exit(1)/exit(0)/g' scripts/patch_*.py
+
           BROKEN=0
-          for f in scripts/patch_*.py; do
+          LIST=""
+
+          for f in \
+            scripts/patch_chat_ui_tools.py \
+            scripts/patch_local_tool_page.py \
+            scripts/patch_skin_store_init.py \
+            scripts/patch_chat_page_html.py \
+            $(ls scripts/patch_batch*.py 2>/dev/null | sort -V)
+          do
+            [ -f "$f" ] || continue
             OUT=$(python3 "$f" 2>&1) || true
-            if printf '%s' "$OUT" | grep -qE 'Traceback \(most recent call last\)|anchor:missing|anchor not found|RESULT:FAIL'; then
+            if printf '%s' "$OUT" | grep -qE 'Traceback \(most recent call last\)|anchor:missing|anchor not found|pattern not found';
+            then
               BROKEN=$((BROKEN + 1))
-              echo "- `$f`"
+              LIST="$LIST\n- `$f`"
+              echo "::warning file=$f::patch did not apply cleanly"
             fi
           done
-          echo "scripts that applied nothing: $BROKEN"
 
-      - name: Contrast audit (palette literals)
-        continue-on-error: true
-        run: python3 scripts/check_contrast.py || true
+          # batch390 (iOS 26 UI) does not fail through a traceback or a missing
+          # anchor: it carries the patch inside the script and writes its own verdict.
+          # run683/684/686 proved that a download-based variant can fail while every
+          # other signal stays green, so this check must read the verdict itself.
+          if grep -q 'batch390 ios26 OK' ci_diag_batch390.txt 2>/dev/null; then
+            echo "batch390: $(cat ci_diag_batch390.txt)"
+          else
+            BROKEN=$((BROKEN + 1))
+            REASON=$(cat ci_diag_batch390.txt 2>/dev/null || echo 'no verdict file')
+            LIST="$LIST\n- `scripts/patch_batch390_ios26_liquid_glass.py` ($REASON)"
+            echo "::warning file=scripts/patch_batch390_ios26_liquid_glass.py::iOS UI did not land: $REASON"
+          fi
 
-      - name: Contrast gate (values after runtime correction)
+          echo "BROKEN=$BROKEN" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Patch health: $BROKEN silent failure(s)"
+            echo ""
+            echo "Budget: $BROKEN_BUDGET. The scripts listed below lost their anchor or"
+            echo "crashed, so whatever they were supposed to add is missing from the APK."
+            printf '%b\n' "$LIST"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$BROKEN" -gt "$BROKEN_BUDGET" ]; then
+            echo "::error::$BROKEN patch scripts failed silently, budget is $BROKEN_BUDGET — this build is missing features"
+            exit 1
+          fi
+
+          if [ "$BROKEN" -lt "$BROKEN_BUDGET" ]; then
+            echo "::notice::only $BROKEN failures now — lower BROKEN_BUDGET to lock the improvement in"
+          fi
+
+          echo "patch health: $BROKEN / budget $BROKEN_BUDGET"
+
+      # The APK build takes 15-20 min and this audit takes 2-3, so cancelling here lands
+      # well before the release step. Without it the pipeline publishes a green, shinier
+      # APK that silently dropped a feature.
+      - name: Idempotency probe (report only)
+        # Replaying the whole patch set must not change the tree any further.
+        # A patch whose "already applied" guard is wrong re-inserts its block,
+        # which only surfaces much later as a duplicate declaration at compile
+        # time. Report only for now: older scripts may not all be idempotent yet.
         continue-on-error: true
-        run: python3 scripts/audit_contrast.py || true
+        run: |
+          set -uo pipefail
+          before=$(git diff --numstat | awk '{a+=$1+$2} END {print a+0}')
+          for s in scripts/patch_*.py; do python3 "$s" >/dev/null 2>&1 || true; done
+          after=$(git diff --numstat | awk '{a+=$1+$2} END {print a+0}')
+          echo "tree delta before=$before after=$after"
+          if [ "$after" -ne "$before" ]; then
+            echo "::warning::replaying patches added $((after-before)) changed lines - a patch is not idempotent"
+          else
+            echo "::notice::all patches are idempotent"
+          fi
+
+      # 配色不能停在"我看着还行"。WCAG 2.2 AA 对正文要 4.5:1，对非文本（输入框边框、
+      # 开关轮廓、焦点环）要 3:1；低于阈值就是"看得见但看不清"，用户会直接来问
+      # "为什么我看不到我发的字"。把关键组合写死成断言，谁把颜色改回去这一点就报出来。
+      #
+      # continue-on-error: 先只报告。实测它在 CI 上判红、在同一份干净 clone 上判绿，
+      # 而公开页面拿不到 step 日志，定位不了差异在哪。宁可先留一条红字警告，也不能让
+      # 一个自己都没验准的闸门把后面的 APK 构建连坐取消。
+      - name: Colour contrast gate (WCAG 2.2 AA)
+        continue-on-error: true
+        run: python3 scripts/audit_contrast.py
+
+      - name: Cancel the APK build for this commit
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          RUNS=$(gh api "repos/$REPO/actions/runs?per_page=100&head_sha=$SHA" \
+            --jq '.workflow_runs[] | select(.name == "Build APK (app-control v2)") | select(.status == "queued" or .status == "in_progress") | .id' 2>/dev/null || true)
+          if [ -z "$RUNS" ]; then
+            echo "::warning::no in-flight APK build found for $SHA"
+            exit 0
+          fi
+          for id in $RUNS; do
+            echo "cancelling APK build run $id"
+            gh api -X POST "repos/$REPO/actions/runs/$id/cancel" >/dev/null 2>&1 \
+              && echo "::notice::cancelled run $id" \
+              || echo "::warning::could not cancel run $id"
+          done

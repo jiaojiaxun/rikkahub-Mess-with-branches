@@ -34,6 +34,10 @@ Three fixes, all reversible by reverting one commit:
    every push and its job is already done by `diag-on-failure.yml`, which writes
    the failed build's log to `refs/heads/diag-log/diag_report.txt` where it can be
    read without a token.
+
+batch457: the first version of check 2 required the cancel step to be *absent*.
+That is what broke run 776 - see `patch_batch457_anchor_lifeboat.py`. The step
+stays in the file and the trigger is what neutralises it.
 """
 
 import io
@@ -62,6 +66,13 @@ so because it looked for the workflow name `Build APK (app-control v2)` while th
 repo's builder is `Build APK (dual-mode chat)`. The signal they were after now
 lives inside the build: the PatchHealth annotation lists the failing scripts, and
 `diag-on-failure.yml` publishes the failed log to `diag-log/diag_report.txt`.
+
+**Anchors are contracts (batch457).** The cancel step is still in that workflow on
+purpose: batch431 inserts its probe in front of it and batch446 cuts the file at a
+comment above it. Renaming or deleting either anchor makes those two scripts exit
+non-zero, and `sys.exit(2)` is not covered by the rewrite that turns `exit(1)` into
+`exit(0)` - so the build fails before it compiles anything. To retire a step, change
+its trigger or let a later script cut it; never delete the text.
 
 **Two contrast scripts, on purpose.** `audit_contrast.py` gates the values the app
 actually renders (after batch433/435 runtime correction). `check_contrast.py`
@@ -115,8 +126,12 @@ def main():
         print('%-16s ok' % label)
 
     health = read_committed('.github/workflows/patch-health.yml')
-    if '- name: Cancel the APK build' in health:
-        raise SystemExit('patch-health.yml still contains the cancel step')
+    # batch457: the cancel step stays in the file. Deleting it is what broke run
+    # 776 - batch431 and batch446 anchor on its text and exit non-zero when it is
+    # gone. It is inert instead: the workflow is workflow_dispatch only, so nothing
+    # in it runs on a push, and batch446 truncates the file at that step anyway.
+    if '- name: Cancel the APK build for this commit' not in health:
+        raise SystemExit('the batch431/446 anchor is missing - do not delete that step')
     if 'workflow_dispatch' not in health:
         raise SystemExit('patch-health.yml is not manual-only')
     if 'on:' + NL + '  push:' in health:
