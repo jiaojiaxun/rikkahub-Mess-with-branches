@@ -9,9 +9,9 @@ Measured on a clean clone: 451 scripts, 77.7 s wall, 845 annotations per run
    file - the only unbounded wait in the chain. The check is load-bearing (it
    guarantees the workspace module matches a pinned upstream snapshot, and
    switching it off does change the compiled code: `WorkspaceFileSystem.kt` gains
-   `limit`), so the bytes stay, the network goes: `fetch_upstream` now reads and
-   writes a local cache directory, and the workflow persists it with
-   `actions/cache` keyed on the script hash.
+   `limit`), so the bytes stay and the network goes: `fetch_upstream` reads and
+   writes a local cache directory, persisted by an `actions/cache` step keyed on
+   the script hash.
 
 2. The chain emitted 845 annotations. GitHub renders the first handful, so real
    build errors were buried. Script output is indented before it reaches the
@@ -105,26 +105,6 @@ CACHE_STEP = '''      # batch451: batch133 compares 12 workspace files against a
 
 '''
 
-OLD_LOOP = '''          set -uo pipefail
-          for f in \\
-            scripts/patch_chat_ui_tools.py \\
-            scripts/patch_local_tool_page.py \\
-            scripts/patch_skin_store_init.py \\
-            scripts/patch_chat_page_html.py \\
-            $(ls scripts/patch_batch*.py 2>/dev/null | sort -V)
-          do
-            if [ -f "$f" ]; then
-              echo "== applying $f"
-              if ! python3 "$f" 2>&1 | tee .patch_out.log; then
-                msg=$(tail -n 15 .patch_out.log | tr '\\\\n' ' ' | head -c 800)
-                echo "::error title=Patch failed: $f::$msg"
-                exit 1
-              fi
-              tail -n 2 .patch_out.log || true
-            fi
-          done
-'''
-
 NEW_LOOP = '''          set -uo pipefail
           : > .patch_out.log
           : > .patch_failures.txt
@@ -167,6 +147,22 @@ def write(rel, text):
         fh.write(text)
 
 
+def replace_run_block(yml):
+    """Swap the whole `run:` body of the Apply source patches step.
+
+    Matching the old shell text character by character broke on backslash
+    escapes twice, so the block is located by step name and by the Batch421 guard
+    that follows it instead.
+    """
+    step = '      - name: Apply source patches'
+    if step not in yml:
+        raise SystemExit('yml: Apply source patches step not found')
+    i = yml.index(step)
+    run = yml.index('        run: |' + NL, i)
+    end = yml.index('      # Batch421 guard', run)
+    return yml[:run] + '        run: |' + NL + NEW_LOOP + NL + yml[end:]
+
+
 def main():
     b133 = read('scripts/patch_batch133.py')
     if 'BCACHE' in b133:
@@ -195,10 +191,12 @@ def main():
     if '.patch_failures.txt' in yml:
         hits.append(('patch-loop', 'already'))
     else:
-        if yml.count(OLD_LOOP) != 1:
-            raise SystemExit('yml: expected 1 patch loop, found %d' % yml.count(OLD_LOOP))
-        write('.github/workflows/build-apk.yml', yml.replace(OLD_LOOP, NEW_LOOP))
+        write('.github/workflows/build-apk.yml', replace_run_block(yml))
         hits.append(('patch-loop', 'ok'))
+
+    yml = read('.github/workflows/build-apk.yml')
+    if 'repo hygiene' in yml:
+        hits.append(('step-present', 'ok'))
 
     doc = 'docs/MAINTENANCE.md'
     if os.path.exists(os.path.join(ROOT, doc)):
