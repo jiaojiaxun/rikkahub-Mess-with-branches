@@ -41,3 +41,13 @@ app/google-services.json
 
 # bun.lock is generated from the tracked pnpm-lock.yaml on clean checkouts
 /web-ui/bun.lock
+
+# Local build/CI diagnostics - these were never meant to be tracked.
+ci_diag_*.txt
+*.patch
+.patch_out.log
+.patch_failures.txt
+head.txt
+picked*.txt
+runs.json
+.recent*.txt
