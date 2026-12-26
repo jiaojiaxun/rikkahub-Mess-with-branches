@@ -1,6 +1,7 @@
 import io, os, sys
 
-# applied by .github/workflows/ci-edit.yml on push, then both files are removed
+# applied by .github/workflows/ci-edit.yml on push; GITHUB_TOKEN may not touch
+# .github/workflows/*, so this job only commits ci/ and the two edited files.
 ROOT = os.getcwd()
 NL = chr(10)
 
