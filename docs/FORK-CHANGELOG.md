@@ -1,4 +1,4 @@
-## Fork changelog (batch 1 - 422)
+## Fork changelog (batch 1 onwards)
 
 420 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
 
@@ -8,6 +8,8 @@
 - **Global font preset switcher** - choose a font preset independently of the theme (batch166, 401).
 - Settings spacing unified to a single 16 dp gutter, three icons replaced, collapse arrows aligned (392, 393); drawer conversation names are readable on dark glass (398).
 - Chat top bar rebuilt as `RhDshChrome` with a shared dock width (300, 318).
+- **The iOS look is a switch, not the default** - a master toggle (427) and the last spots that ignored it now follow it (428); one accent colour expands into four palette styles ported from `prism_ui` (429).
+- Contrast, measured rather than guessed: user-bubble text (432), a foreground picker that chooses the clearer of black/white (433), glass borders at the 3:1 non-text ratio (434), secondary text at 4.5:1 (435).
 
 ### Chat
 - **Smooth streaming** - steady typewriter pacing, finished blocks frozen, new blocks fading in (288); re-entering a live stream no longer replays the whole message (290).
@@ -15,6 +17,7 @@
 - **Long-context stutter fix** - removed O(n^2) context estimation during streaming (238, 241); Markdown freezes already-closed blocks (242).
 - Plan bar comes first (237); the fold bar expands in place instead of opening a dialog (136).
 - Tool rows show the MCP server avatar (261) and the AI's own display purpose (229, 317).
+- **Generated images land at the bottom of the bubble**, laid out like the images a web search returns, instead of being folded into a collapsed tool card (437).
 
 ### Reply prefix and transcript
 - **A regex can force the reply to open with a word, and the model then sees it** - an output regex now rewrites the finished message through `onGenerationFinish`, which is the hook whose return value gets stored. On the next turn the prefix is part of the assistant history the model reads back (419, 420). This is a post-hoc rewrite, not a prefill: the model still starts its reply from whatever it chose; what changes is the stored transcript.
@@ -25,8 +28,12 @@
 - **Per-conversation model** with one master switch, and a hard rollback to the old global behaviour when it is off (285, 286, 287, 299).
 - **Short-term memory**, private to each conversation (230, 231, 240).
 - The provider list folds per provider and remembers the state (12); the model picker searches model name, provider, API key and base URL at once (124).
-- Multiple API keys per provider (121); a new provider is de-duplicated with a merge prompt (122).
+- **Two API keys per provider** - each key fetches its own model list and the lists are shown together, with every model remembering which key it came from (438); the second key's models are tagged in the picker (439); Gemini text requests follow the model's key instead of alternating keys (440).
 - New model support: Claude Opus / Sonnet 5.5, Gemini 4 (10).
+
+### Speed
+- **The stats page scans once** - three full-table passes became one, and each message is parsed once rather than once per aggregate (441); a snapshot cache makes the second open instant (442), with the cache key fixed to include the date window it was built for (444).
+- **Backup export** - media that is already compressed is stored instead of deflated, buffers are 256 KB, the deflater runs at `BEST_SPEED` (443), and the STORED branch returns defensively (445).
 
 ### Workspace, terminal, phone
 - **Rootfs download with multi-mirror fallback** - eight mirrors, a dead or crawling source switches automatically, slow-stream detection below roughly 25 KB/s (236).
@@ -47,7 +54,15 @@
 - Request-log copy now reads **HTTP / HTTPS**, because the interceptor records both (417, 418).
 - The stale claim that built-in tools only work with Gemini is corrected (404).
 
+### This device
+- **The drawer says no conversations in a readable colour** and centres the empty state (462).
+- **Switching assistant keeps the conversation** - picking another assistant moves the open chat instead of creating an empty one, and a toast says so (466).
+- **Device profile for Xiaomi 23117RK66C** - high refresh rate while scrolling, a shortcut to the battery-optimisation exemption, and a placeholder row in the drawer (463, 464); the same model list gates the extras, so another phone gets none of them (465).
+
 ### Build health
 - Patch failures are no longer silent: they are recorded and surfaced (410), and successful patches report as notices rather than errors (414).
 - Missing `string/title_activity_safe_mode` restored - the single root cause behind a long run of red builds (415).
 - **The build can no longer publish an APK that contains none of the patches** - checkout is pinned to `fix/batch1`, the release tag carries `target_commitish`, and a gate reads `RegexOutputTransformer.kt` after the patch chain and fails the job when either change is missing. Three earlier runs published green releases built from the default branch, which has no `scripts/` directory at all (421).
+- Two CI gates that could never pass were replaced by checks that can (446); two permanently-red workflows were cleaned (447) and then removed from the branch (448); the workflow that read CI logs now works without an API token.
+- **The patch chain has an audit** (449-461 landed the notes, `docs/PATCH-AUDIT.md` carries the result): of 467 scripts, 16 print a failure line and none of them is a missing feature - they are stale anchors whose work a later batch re-did elsewhere.
+- **Build cost is measured, not assumed** (`docs/BUILD-COST.md`): the Gradle daemon is kept alive between steps, the cache holds dependencies and the batch133 download instead of the whole caches tree, `org.gradle.caching` is off with the reason written down, and doc-only pushes no longer start a 20-minute build (467).
