@@ -1,4 +1,4 @@
-# 操作日志与同步助手（batch468 – 475）
+# 操作日志与同步助手（batch468 – 477）
 
 备份页 WebDAV 分区顶部新增 **同步助手** 面板。它由一个后台"操作日志"驱动，不改数据库、不加依赖、不写 gradle。
 
@@ -7,6 +7,7 @@
 | 触发点 | 注入位置 | 记录内容 |
 | --- | --- | --- |
 | 改任意设置 | `SettingsStore.updateInternal()` 写盘成功之后 | 差异归类：`切换主题 → <id>` / `修改助手配置或权限（N 个助手）` / `修改 WebDAV 备份设置` / `切换对话模型`，都归不进就是 `修改了应用设置` |
+| 编辑自定义主题 / 模型服务 | 同一个设置钩子 | `编辑自定义主题（N 个）` / `修改模型服务配置（N 个）`（477，只记条数，不落 key / baseUrl） |
 | 发一条消息 | `ChatService.sendMessage()` 早退之后 | `发送消息：<前 40 字>`，非文本记 `发送了一条非文本消息` |
 | 开关工具权限 | `ToolApprovalPreferences` 的 `setYolo` / `grantAlways` / `revoke` / `revokeAll` / `grantMcpServerAlways` / `revokeMcpServerAlways` | `开启全局自动批准（YOLO）` / `允许工具始终通过：<名>` / `撤销工具始终通过：<名>` / `清空所有工具授权` / `始终允许 MCP 服务：<键>` / `撤销 MCP 服务始终允许：<键>` |
 | 启动 / 一直开着 | `RouteActivity.onCreate()` 起一个每分钟对表的协程 | 只做同步判断，不记录 |
@@ -45,6 +46,9 @@
 11. **单轮条目上限**：日志保留尾部 400 行，正常使用（2 秒合并 + 每轮 30 分钟）远达不到；只有在一轮内产生 400 条以上不同操作时，最旧的几条会被裁掉。
 12. **不记会话标题**：消息记录只有"发送消息：前 40 字"，不进会话 id / 标题，避免把小包做成聊天索引。
 13. **workspace 工具授权另走一路**：`WorkspaceRepository.setToolApproval` 属于工作区级授权，不在 `ToolApprovalPreferences` 的 6 个入口里，暂不记录。
+14. **整包备份不含这份日志**：`ops_journal.jsonl` 落在 `files/` 根目录，而整包备份只扫 `uploads` / `fonts` / `skills` / `images` / `tool_outputs` / `workspaces` / `scripts` 这些子目录，所以它既不会把整包撑大，也不会混进普通备份。
+15. **对表循环不再被单次异常带走**：`syncIfDue` 外层 `try` 只吞普通异常（放行 `CancellationException`），一次失败不会让这个进程后续都不再自动同步（476）。
+16. **标记门禁仍是 report-only**：`verify_apk_markers.py` 现在盯 14 条（含 4 条 ops），但步骤是 `continue-on-error`；要等它连续绿一阵再变 `--strict`，这是它自己写的规则。
 
 ## 472 补齐：权限开关与读窗口
 
@@ -52,10 +56,17 @@
 - **读窗口与裁剪阈值对齐**：`syncNow` / 启动对账改读最近 4096 条（原来 400），日志裁剪阈值从 512 KB 降到 96 KB，避免"超过 400 条的老条目没上传却被判为已同步"。
 - **attach 全程自防**：纯 JVM 单测里 `Context` 是 stub，`attach` 抛异常不能连带把设置写入或权限开关一起打挂。
 
+## 476 / 477 收尾
+
+- **对表循环**：`RouteActivity` 的每分钟循环原来一旦 `syncIfDue` 抛异常就整体结束（这个进程内再也不会自动同步），现在按单次 `try/catch` 处理并放行取消异常。
+- **面板**：失败文案限 3 行省略（HTTP 响应体可能几百字），列表加了"最近记录（最新在上，✓ 已同步 / ○ 待同步）"一行说明。
+- **归类更细**：自定义主题编辑 → `编辑自定义主题（N 个）`；模型服务配置 → `修改模型服务配置（N 个）`（只记条数）。
+
 ## 验证档位（写清口径，不合并）
 
-- ✅ **编译通过**：run813（`1acc856`）15m51s、run814（`be47885`）15m48s、run815（`144bd1f`）14m06s、run817（`37799b2`，含 472）、run820（`44b0a0a`，含 473 + 标记门禁 + 474）14m47s，均 SUCCESS，R8 真跑，产物 48.1 MB。
-- ✅ **产物含本功能**：run820 的 APK 用 `scripts/verify_apk_markers.py` 跑出 **14/14 标记 ok**（原 10 条 + `ops_journal.jsonl` / `同步助手` / `清空所有工具授权` / `即将同步`），结构冒烟同时过：只有 `arm64-v8a`、21 个 so 里 8/8 必需齐、`classes.dex`+`classes2.dex`+`resources.arsc` 都在、48.1 MB 未超 80 MB 上限。另逐条在 dex 里搜到 6 条权限记录文案与 `同步已在进行中` / `没有待同步的操作` / `还没有记录到操作`。
+- ✅ **编译通过**：run813（`1acc856`）15m51s、run814（`be47885`）15m48s、run815（`144bd1f`）14m06s、run817（`37799b2`，含 472）、run820（`44b0a0a`，含 473 + 标记门禁 + 474）14m47s、run821（`9a7df08`，含 475）19m51s，均 SUCCESS，R8 真跑，产物 48.1 MB。
+- ✅ **产物含本功能**：run820 / run821 的 APK 用 `scripts/verify_apk_markers.py` 跑出 **14/14 标记 ok**（原 10 条 + `ops_journal.jsonl` / `同步助手` / `清空所有工具授权` / `即将同步`），结构冒烟同时过：只有 `arm64-v8a`、21 个 so 里 8/8 必需齐、`classes.dex`+`classes2.dex`+`resources.arsc` 都在、48.1 MB 未超 80 MB 上限。另逐条在 dex 里搜到 6 条权限记录文案与 `同步已在进行中` / `没有待同步的操作` / `还没有记录到操作`。
 - ⚠️ **run818 / run819 红的原因（与本功能无关）**：`patch_batch355b_remote_terminal_emulator.py` 从 `raw.githubusercontent` 拉 Termux 源文件，网络抖一下就在 `open(SESSION)` 上抛 `FileNotFoundError`——异常体不走 `exit(1)→exit(0)` 的 warn-only 转换，于是整个构建红。474 已改成 raw + jsdelivr 双源、每源两轮、退避 4s，全挂时先写 `ci_diag_batch355b_remote.txt` 再干净失败。
 - ⚠️ **装机/运行时未验证**：CI runner 是 x86_64，APK 只有 arm64-v8a，跑不起来；30 分钟计时、被杀后补同步、真实 WebDAV 上传都需要在真机上手动确认（改一次设置或关一次权限 → 等 30 分钟 → 看 `ops/` 目录出现 `ops-*.json`）。
 - ⚠️ **单测是 advisory**：CI 里 `continue-on-error`，job 绿不等于测试跑过。
+- 476 / 477 的构建结果见 Actions 最新 `Build APK` run；未绿之前不往上面追加。

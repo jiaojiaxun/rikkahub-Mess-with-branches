@@ -1,6 +1,6 @@
 ## Fork changelog (batch 1 onwards)
 
-420 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
+477 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
 
 ### Interface
 - **iOS 26 Liquid Glass skin** - pure white / black canvas, layered glass surfaces, iOS radius scale and large-title behaviour (batch390, 391).
@@ -47,6 +47,10 @@
 - WebDAV / S3 uploads run in the background with real progress (9, 135); the "succeeds instantly" bug is fixed (317).
 - Export stats with an ETA prediction (407, 408); after a restore it asks whether to delete the archive (239).
 - Memory ownership after a merged backup is fixed (263).
+- **A silent ops journal that ships itself every 30 minutes** - a setting change, an assistant/tool permission toggle, a theme switch or a sent message writes one line to `files/ops_journal.jsonl`; the first action of a round starts a 30-minute window, and when it expires only the not-yet-synced lines go up as a few-KB JSON to `<path>/ops/ops-*.json` on WebDAV. The app being closed does not lose the round: the next launch compares the clock and syncs immediately if it is overdue (468-471).
+- **The permission path was a separate store** - tool approvals live in their own DataStore, so wiring only `SettingsStore` recorded nothing; all six approval writers now journal too, and the read window was widened so old unsynced lines can never be marked as sent (472).
+- **"Sync assistant" panel** on the WebDAV tab: round start, real pending count (not the 8-row preview), last sync, the recent lines with a ✓/○ mark each, and a manual button behind a one-upload-at-a-time gate (468, 471, 473).
+- The 30-minute table loop survives a single failure instead of dying for the rest of the process, and a long error body no longer stretches the card (476); custom-theme edits and provider-config edits are classified instead of falling back to the generic label (477).
 
 ### Text and localization
 - **Chinese coverage reaches roughly 84 %** of visible strings, with 300+ entries filled across settings, local tools, OAuth and streaming (245, 246, 247, 248, 403).
@@ -66,3 +70,5 @@
 - Two CI gates that could never pass were replaced by checks that can (446); two permanently-red workflows were cleaned (447) and then removed from the branch (448); the workflow that read CI logs now works without an API token.
 - **The patch chain has an audit** (449-461 landed the notes, `docs/PATCH-AUDIT.md` carries the result): of 467 scripts, 16 print a failure line and none of them is a missing feature - they are stale anchors whose work a later batch re-did elsewhere.
 - **Build cost is measured, not assumed** (`docs/BUILD-COST.md`): the Gradle daemon is kept alive between steps, the cache holds dependencies and the batch133 download instead of the whole caches tree, `org.gradle.caching` is off with the reason written down, and doc-only pushes no longer start a 20-minute build (467).
+- **The APK audit now covers the ops journal too** - `scripts/verify_apk_markers.py` looks for 14 markers (the four new ones are `ops_journal.jsonl`, `同步助手`, `清空所有工具授权`, `即将同步`) and the structural smoke check runs beside it; the gate is still report-only, by its own rule (474).
+- **A network flake no longer turns the build red** - batch355b used to download Termux sources from `raw.githubusercontent` only and crashed on `open()` when that host faltered (run818/819); it now tries raw and jsDelivr, twice each, and writes `ci_diag_batch355b_remote.txt` before failing cleanly (474).
