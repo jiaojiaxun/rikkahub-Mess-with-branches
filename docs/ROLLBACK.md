@@ -62,3 +62,46 @@ repo does them without an explicit instruction:
 `backup/pre-hardening-771` plus its scripts reproduces run771 in content, but not
 in signature: signing keys are generated per run, so the APK hash differs on every
 build by design.
+
+## Batches 452-458 at a glance
+
+| Batch | What it changed | How to undo |
+|---|---|---|
+| 452 | Gradle build cache on (`org.gradle.caching`) | `git revert 43481f2` |
+| 453 | download cache + retries (`scripts/pyhook/sitecustomize.py`) | `git revert 1d9f3c4` |
+| 454 | image strip under the bubble for four tools | `git revert fa5cd4e` |
+| 455 | palette contrast fix (outline, onPrimary, ...) | `git revert 06df08d` |
+| 456 | retries, and the two self-harming workflows off the push path | `git revert 339a2fd` |
+| 457 | patch-health anchors restored, workflow manual-only | `git revert 811340f` |
+| 458 | jsDelivr fallback when the raw host is down | `git revert <sha of this commit>` |
+
+Reverting 458 leaves 453/456 in place: those retry and cache, they just do not
+mirror. Reverting 457 while keeping 456 would put the cancel step back in play only
+if someone also put `push:` back into that workflow - the anchors match either way,
+so the build stays green.
+
+## Batch 462 - drawer colours
+
+| What | Where | How to undo |
+|---|---|---|
+| empty state is centred `onSurfaceVariant` text instead of a card painted in the drawer's own colour | `ConversationList.kt` `rhEmptyDrawer462` | delete that `item { Box { ... } }` block, restore the old `Surface` |
+| `ClaudeTheme` light `primary` 4.43 -> 4.60 on `surfaceContainerLow` | `presets/ClaudeTheme.kt` | `git revert` the batch commit, or set `primaryLight` back to the value the previous batch produced |
+| three drawer pairs added to `scripts/check_contrast.py` | same | remove the three `surfaceContainerLow` rows |
+
+Nothing here touches stored data or app state - it is all draw-time colour.
+
+## Batch 463 / 464 - device profile
+
+| what | where | revert |
+| --- | --- | --- |
+| touch frame boost (API 35+) | `RouteActivity.enableHighRefreshOnTouch()` | delete the call in `onCreate` |
+| Xiaomi battery whitelist row | `SettingPreferencesGeneralPage.kt` `isXiaomiFamily()` gate | delete the `item(...)` block |
+| drawer `contentType` | `ConversationList.kt` | remove the keys (LazyColumn falls back to index) |
+
+## Batch 465 - device model gate
+
+| what | where | revert |
+| --- | --- | --- |
+| model whitelist | `utils/DeviceProfile.kt` (`23117RK66C`) | empty `VERIFIED_MODELS` -> every device-tuned feature goes dormant, nothing else breaks |
+| boost + battery row gate | `RouteActivity`, `SettingPreferencesGeneralPage` | revert the two `DeviceProfile.isVerified` conditions |
+| about-page status | `SettingAboutPage.kt` | drop the `· $adapted` suffix |
