@@ -3,7 +3,19 @@ name: Build APK (dual-mode chat)
 on:
   push:
     branches: [feat/chat-dual-mode-html, 'port/**', 'fix/**']
+    # Doc-only pushes cannot change the APK, and a build is 15-20 minutes.
+    # Nothing in the build reads these files, so skipping them costs nothing.
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
   workflow_dispatch:
+
+# One build per branch; a newer push cancels the older one instead of queueing
+# two 20-minute jobs behind each other.
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -79,13 +91,23 @@ jobs:
       - name: Install pnpm (used by :web:buildWebUi on Linux)
         run: npm install -g pnpm
 
-      - name: Gradle cache
+      # Three things are worth caching, and only three:
+      #   ~/.gradle/caches        dependency jars + the build cache entries themselves
+      #   ~/.gradle/wrapper/dists the Gradle distribution (7 MB download, 30 s unpack)
+      #   .batch133-upstream      the workspace/prOOT payload, which batch133 otherwise
+      #                           re-downloads from jsDelivr on every single run (53 s)
+      # The key follows the build scripts and batch133's pinned upstream commit, so a
+      # change to either invalidates it instead of serving stale bytes.
+      - name: Gradle + upstream cache
         uses: actions/cache@v4
         with:
-          path: ~/.gradle/caches
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts') }}
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper/dists
+            .batch133-upstream
+          key: rh-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'scripts/patch_batch133.py') }}
           restore-keys: |
-            gradle-${{ runner.os }}-
+            rh-v2-${{ runner.os }}-
 
       # Fixed release signing. The keystore is decoded into the runner's temporary
       # directory and passed to Gradle through ORG_GRADLE_PROJECT_* environment
@@ -206,7 +228,7 @@ jobs:
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew :app:compileReleaseKotlin --continue --no-daemon --stacktrace > compile.log 2>&1
+          ./gradlew :app:compileReleaseKotlin --continue --stacktrace > compile.log 2>&1
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           tail -n 20 compile.log
@@ -222,7 +244,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace > build.log 2>&1
+          ./gradlew :app:assembleRelease --stacktrace > build.log 2>&1
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           tail -n 20 build.log
@@ -239,7 +261,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.registry.ModelRegistryTest' --no-daemon > test.log 2>&1
+          ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.registry.ModelRegistryTest' > test.log 2>&1
           code=$?
           tail -n 30 test.log
           if [ "$code" -ne 0 ]; then
@@ -261,7 +283,7 @@ jobs:
           ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.ui.StreamUsageAccountingTest' \
             :app:testDebugUnitTest --tests 'me.rerere.rikkahub.data.ai.ContextBudgetPlanner*' \
             --tests 'me.rerere.rikkahub.data.model.*' \
-            --continue --no-daemon > stats-test.log 2>&1
+            --continue > stats-test.log 2>&1
           code=$?
           tail -n 30 stats-test.log
           if [ "$code" -ne 0 ]; then
@@ -296,6 +318,17 @@ jobs:
           name: rikkahub-dual-mode-chat
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      # MAINTENANCE §2 says a feature is proven by the artefact. Until now that
+      # check lived in the operator's shell, which is a claim that rots; this is
+      # the step it described. Report-only: a missing marker annotates the run
+      # instead of blocking it, because the marker list itself can be wrong.
+      - name: Audit APK markers (report-only)
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n 1)
+          python3 scripts/verify_apk_markers.py "$APK"
 
       # rhLocaleAudit301: print the locale configs actually packaged in the APK.
       # aapt2 comes from the runner's build-tools; failures stay non-blocking.
