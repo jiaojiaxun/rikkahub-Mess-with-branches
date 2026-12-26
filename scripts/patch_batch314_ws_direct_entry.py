@@ -5,7 +5,7 @@
 
 【为什么要改】
 batch308 把执行入口设为 `/usr/rh-bin/sh` —— 它是 rootfs 里的软链, 指向 /rh-libs/libbusybox.so。
-这条链的可用性依赖两个前提: ① 农场里确实建出了 sh 软链; ② proot 能把 guest 内的绕对软链
+这条链的可用性依赖两个前提: ① 农场里确实建出了 sh 软链; ② proot 能把 guest 内的绝对软链
 正确重解析回 bind mount。第二条是 proot 的核心能力, 但一旦它有偏差, **所有命令都跑不了**,
 而错误表现为 KBuffer 一致的 ENOENT, 很难定位。
 
