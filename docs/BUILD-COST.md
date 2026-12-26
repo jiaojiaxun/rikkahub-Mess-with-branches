@@ -21,7 +21,7 @@ branch, same workflow, `fix/batch1`:
 | 790 | baseline | 16m31s |
 | 791 | whole `~/.gradle/caches` cached, `org.gradle.caching=true`, daemon kept, **cache miss** | 13m45s |
 | 792 | same as 791, ran concurrently with 791 | 22m13s |
-| 797 | same as 791, **cache hit** (3.5 GB restore) | 21m35s |
+| 797 | same as 791, **cache hit** (full-tree restore) | 21m35s |
 | 803 | same as 791, cache hit | 18m18s |
 | 804 | final wiring: `modules-2`+wrapper+`.batch133-upstream`, build cache off, daemon kept | 21m23s |
 
@@ -46,7 +46,7 @@ branch, same workflow, `fix/batch1`:
 | change | why it survives the doubling |
 | --- | --- |
 | `--no-daemon` removed from four Gradle calls | mechanism: one JVM, one configuration pass instead of four. Independent of runner speed. |
-| cache = `modules-2` + wrapper + `.batch133-upstream` | removes network work (dependency jars, 7 MB distribution, 53 s of jsDelivr) at a restore size of a few hundred MB, not gigabytes |
+| cache = `modules-2` + wrapper + `.batch133-upstream` | removes network work (dependency jars, 7 MB distribution, 53 s of jsDelivr) at a restore size far smaller than the whole caches tree |
 | `org.gradle.caching` off | it writes entries nothing reads back; the flag is documented in `gradle.properties` with the measurement |
 | `paths-ignore` + `concurrency` | a doc-only push cannot change the APK, and a superseded build is cancelled instead of queued |
 
@@ -56,3 +56,15 @@ One variable at a time, same commit, five runs per arm, and read the per-step
 times (`Compile Kotlin`, `Build release APK (R8)`, `Apply source patches`) rather
 than the total - the total is dominated by runner speed and by queueing. Anything
 that only moves the total by two minutes is not measurable here.
+
+## Corrections
+
+- Earlier revisions of this file, of the comment above the cache step in
+  `build-apk.yml`, and of `MAINTENANCE.md` §7 quoted **3.5 GB** as the restore
+  size. That figure is an *estimate of the cache tree's size*, not a measured
+  restore size, and the word "measured" was applied to it in error. What was
+  actually measured is the wall clock: 791 (no restore) 13m45s against 797
+  (full-tree restore) 21m35s and 803 (restore) 18m18s. The conclusion does not
+  depend on the byte count - the tree is multi-gigabyte by construction, it holds
+  the transformed artifacts of a four-module Android build - but the number
+  should not be quoted as a measurement.
