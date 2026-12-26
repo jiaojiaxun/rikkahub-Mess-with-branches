@@ -1,5 +1,6 @@
 import io, os, sys
 
+# applied by .github/workflows/ci-edit.yml on push, then both files are removed
 ROOT = os.getcwd()
 NL = chr(10)
 
