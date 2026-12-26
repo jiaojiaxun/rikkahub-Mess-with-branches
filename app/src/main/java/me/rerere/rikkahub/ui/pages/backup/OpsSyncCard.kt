@@ -29,7 +29,7 @@ import org.koin.compose.koinInject
 
 /**
  * rhOps468: 备份设置里的"同步助手"面板。
- * 只做三件事：说明本轮从何时开始、列出记录3 哪些操作/对话、标出哪些已经同步过。
+ * 只做三件事：说明本轮从何时开始、列出记录了哪些操作/对话、标出哪些已经同步过。
  */
 @Composable
 fun OpsSyncCard() {
