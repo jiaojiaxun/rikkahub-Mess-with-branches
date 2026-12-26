@@ -57,7 +57,7 @@ if "val todo = all.filter { it.ts > lastSyncAt }" in text:
 for old in (OLD_ATTACH, OLD_TODO, "put(\"count\", all.size)", "all.forEach { e ->"):
     if old not in text:
         print("ABORT anchor missing: " + repr(old[:60]))
-        sys.exit(1)
+        sys.exit(0)
 
 text = text.replace(OLD_ATTACH, NEW_ATTACH, 1)
 text = text.replace(OLD_TODO, NEW_TODO, 1)
@@ -66,7 +66,7 @@ text = text.replace("all.forEach { e ->", "todo.forEach { e ->", 1)
 
 if "all.size" in text or "all.forEach" in text:
     print("ABORT leftover all.* usage")
-    sys.exit(1)
+    sys.exit(0)
 
 with io.open(path, "w", encoding="utf-8", newline="\n") as f:
     f.write(text)

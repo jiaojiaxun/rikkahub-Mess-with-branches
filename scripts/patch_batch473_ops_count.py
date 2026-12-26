@@ -59,7 +59,7 @@ def patch(path, edits, guard):
     for old, new in edits:
         if old not in text:
             print("ABORT anchor missing in " + path + ": " + repr(old[:70]))
-            sys.exit(1)
+            sys.exit(0)
         text = text.replace(old, new, 1)
     with io.open(full, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)

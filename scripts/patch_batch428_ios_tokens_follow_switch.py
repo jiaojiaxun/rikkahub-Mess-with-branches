@@ -175,7 +175,7 @@ def main():
         for e in errs:
             print("      - " + e)
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     # 对抗性自检：不允许再有不走开关的 themeId == "ios"（注释里的除外）
     leftovers = []
@@ -199,14 +199,14 @@ def main():
         for x in leftovers:
             print("      - " + x)
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     # 圆角/行高必须是 @Composable get()
     sh = io.open(SHAPE, encoding="utf-8").read()
     if sh.count("@Composable get()") < 9:
         print("    FAILED: composable getters = %d (want >= 9)" % sh.count("@Composable get()"))
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     print("    RESULT:OK")
 

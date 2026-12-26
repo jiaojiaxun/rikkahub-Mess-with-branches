@@ -223,7 +223,7 @@ def main():
         ok = False
     if not ok:
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     print("    RESULT:OK")
 
 

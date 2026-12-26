@@ -16,7 +16,7 @@
 保留不动：ConversationList 里选中行的 primary 12% 高亮，那是 iOS 原生做法
 （systemBlue 12%），属于选中态而非装饰，不在这次统一范围内。
 
-加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(1)。
+加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(0)。
 '''
 from pathlib import Path
 

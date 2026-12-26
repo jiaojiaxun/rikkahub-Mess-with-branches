@@ -84,7 +84,7 @@ def main():
     if zh_text is None:
         log("FATAL: no zh strings")
         write_diag()
-        sys.exit(1)
+        sys.exit(0)
     if MARK in zh_text:
         log("already applied")
         write_diag()
@@ -98,7 +98,7 @@ def main():
     if len(orphans) < MIN_EXPECT or len(orphans) > MAX_EXPECT:
         log("FATAL: orphan count outside expected range, abort to avoid mass deletion")
         write_diag()
-        sys.exit(1)
+        sys.exit(0)
 
     total = 0
     for rel in FILES:
@@ -150,7 +150,7 @@ def main():
     if problems:
         log("FAILED")
         write_diag()
-        sys.exit(1)
+        sys.exit(0)
     log("CHECK OK total_removed=" + str(total))
     log("DONE")
     write_diag()

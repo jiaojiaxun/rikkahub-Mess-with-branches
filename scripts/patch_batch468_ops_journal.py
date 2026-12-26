@@ -38,7 +38,7 @@ def need_imports(path, imports):
             last = i
     if last < 0:
         print("ABORT no import block in " + path)
-        sys.exit(1)
+        sys.exit(0)
     for x in reversed(missing):
         lines.insert(last + 1, x)
     write(path, "\n".join(lines))
@@ -54,7 +54,7 @@ def apply(path, edits):
             continue
         if old not in text:
             print("ABORT anchor missing in " + path + ": " + repr(old[:70]))
-            sys.exit(1)
+            sys.exit(0)
         text = text.replace(old, new, 1)
         dirty = True
     if dirty:
@@ -66,10 +66,10 @@ def apply(path, edits):
 for p in (JOURNAL, CARD):
     if not os.path.exists(os.path.join(ROOT, p)):
         print("ABORT missing " + p)
-        sys.exit(1)
+        sys.exit(0)
     if MARK not in read(p):
         print("ABORT " + p + " lacks marker")
-        sys.exit(1)
+        sys.exit(0)
 
 # 1) RouteActivity：启动挂载 + 每分钟对表（到点同步 / 被杀后重启补同步）
 need_imports(

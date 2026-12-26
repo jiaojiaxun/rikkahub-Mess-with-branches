@@ -70,7 +70,7 @@ lives inside the build: the PatchHealth annotation lists the failing scripts, an
 **Anchors are contracts (batch457).** The cancel step is still in that workflow on
 purpose: batch431 inserts its probe in front of it and batch446 cuts the file at a
 comment above it. Renaming or deleting either anchor makes those two scripts exit
-non-zero, and `sys.exit(2)` is not covered by the rewrite that turns `exit(1)` into
+non-zero, and `sys.exit(2)` is not covered by the rewrite that turns `exit(0)` into
 `exit(0)` - so the build fails before it compiles anything. To retire a step, change
 its trigger or let a later script cut it; never delete the text.
 

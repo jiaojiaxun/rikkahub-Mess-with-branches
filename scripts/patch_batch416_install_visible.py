@@ -13,7 +13,7 @@ Two silent exits cause it:
 
 This patch turns both into observable states and records a live stage trail,
 so the next failure names the exact step. Idempotent. Fails with exit code 2
-on purpose: a literal exit(1) would be rewritten to exit(0) by the CI
+on purpose: a literal exit(0) would be rewritten to exit(0) by the CI
 warn-only sed and silently swallowed.
 """
 import io

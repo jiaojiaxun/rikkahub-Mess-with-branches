@@ -10,7 +10,7 @@ batch391 修完了排版细节，但横向内边距仍是两层叠出来的 16dp
   2. 6 处 CardGroup 的 horizontal 8dp 全部去掉（modifier 有默认值，直接拿掉）
   3. ProviderConfigWarningCard 跟同一层对齐，只保留纵向 8dp
 
-加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(1)。
+加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(0)。
 '''
 from pathlib import Path
 

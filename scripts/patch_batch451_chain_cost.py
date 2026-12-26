@@ -18,7 +18,7 @@ Measured on a clean clone: 451 scripts, 77.7 s wall, 845 annotations per run
    Actions parser: the text stays in the log, it stops being an annotation.
 
 3. Failures were never counted. Every script ends with `sys.exit(0)` and CI seds
-   exit(1) to exit(0), so `if ! python3 "$f" | tee ...` was always false and the
+   exit(0) to exit(0), so `if ! python3 "$f" | tee ...` was always false and the
    step announced nothing. Failure is now read from the script's own `::error` /
    `RESULT:FAIL` / traceback and summarised in exactly one annotation.
 

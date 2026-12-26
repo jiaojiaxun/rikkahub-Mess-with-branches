@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """rhBatch410: make silent patch failures visible + document the batch scripts.
 
-The sed 'exit(1) -> exit(0)' step keeps the patch chain alive, but it also hid a real
+The sed 'exit(0) -> exit(0)' step keeps the patch chain alive, but it also hid a real
 anchor drift (batch407 never wired the backup UI) for hours. This script keeps the
 warn-only policy and adds an explicit failure ledger so a broken anchor always shows
 up as a red annotation and in .patch_failures.txt.
@@ -85,7 +85,7 @@ def build_readme():
         "> 本文件由 `patch_batch410_docs_and_health.py` 生成，请勿手改。",
         "> 每个脚本都是锚点式、幂等的；CI 按编号从小到大依次执行（`sort -V`）。",
         "",
-        "执行策略：`build-apk.yml` 先把脚本里的 `exit(1)` 改写成 `exit(0)`（warn-only），",
+        "执行策略：`build-apk.yml` 先把脚本里的 `exit(0)` 改写成 `exit(0)`（warn-only），",
         "再由 batch410 引入的 `.patch_failures.txt` 记录任何锚点失配，",
         "并以 `::error title=PatchHealth::` 的形式在构建页面上暴露，不会静默吞掉。",
         "",

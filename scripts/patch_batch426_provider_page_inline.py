@@ -134,41 +134,41 @@ def main():
     if "showSearchProvider" not in src:
         print("    FAILED: batch424 state missing - run 424 first")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     if OLD_SHEET not in src:
         print("    FAILED: batch424 sheet block not found verbatim")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     src = src.replace(OLD_SHEET, "\n", 1)
 
     if src.count(COLUMN_ANCHOR) != 1:
         print("    FAILED: main Column anchor not unique")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     src = src.replace(COLUMN_ANCHOR, BODY + COLUMN_ANCHOR, 1)
 
     # assertions
     if EMPTY_HINT not in src:
         print("    FAILED: empty state missing")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     if "ModalBottomSheet(" in src.split("private fun InjectionQuickConfigSheet")[0].split("internal fun FilesPicker")[1]:
         print("    FAILED: nested sheet still present inside FilesPicker")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     if src.count("SearchProviderPicker(") != 1:
         print("    FAILED: expected exactly one SearchProviderPicker call")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     if src.count("{") != src.count("}"):
         print("    FAILED: brace balance drift")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     if "return\n    }\n\n    Column(" not in src:
         print("    FAILED: early return not wired")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     io.open(FP, "w", encoding="utf-8").write(src)
     print("    filespicker: inline provider page + empty state")

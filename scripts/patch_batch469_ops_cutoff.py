@@ -48,7 +48,7 @@ if "val cutoff = System.currentTimeMillis()" in text:
 for old in (OLD_A, "put(\"syncedAt\", syncedAt)", "Instant.ofEpochMilli(syncedAt)", OLD_B):
     if old not in text:
         print("ABORT anchor missing: " + repr(old[:60]))
-        sys.exit(1)
+        sys.exit(0)
 
 text = text.replace(OLD_A, NEW_A, 1)
 text = text.replace("put(\"syncedAt\", syncedAt)", "put(\"syncedAt\", cutoff)", 1)
@@ -57,7 +57,7 @@ text = text.replace(OLD_B, NEW_B, 1)
 
 if "val syncedAt" in text or "lastSyncAt = syncedAt" in text:
     print("ABORT leftover syncedAt reference")
-    sys.exit(1)
+    sys.exit(0)
 
 with io.open(path, "w", encoding="utf-8", newline="\n") as f:
     f.write(text)

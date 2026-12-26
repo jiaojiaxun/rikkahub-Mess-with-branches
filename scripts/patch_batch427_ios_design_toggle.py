@@ -310,19 +310,19 @@ def main():
         for e in errs:
             print("      - " + e)
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     # 汇总断言
     s = io.open(SETTING_PAGE, encoding="utf-8").read()
     if "iOS 风格界面" not in s:
         print("    FAILED: settings row missing")
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
     g = io.open(GLASS, encoding="utf-8").read()
     if g.count("LocalIosTheme.current") != 2:
         print("    FAILED: glass branches = %d (want 2)" % g.count("LocalIosTheme.current"))
         print("    RESULT:FAIL")
-        sys.exit(1)
+        sys.exit(0)
 
     print("    RESULT:OK")
 

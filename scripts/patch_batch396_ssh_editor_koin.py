@@ -17,7 +17,7 @@
   params.get() -> params.getOrNull<String>()（Koin 4.2.2 字节码确认存在该重载）。
   页面侧 parametersOf(id) 不必改：传 null 进去，getOrNull 返回 null，语义正确。
 
-加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(1)。
+加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(0)。
 '''
 from pathlib import Path
 

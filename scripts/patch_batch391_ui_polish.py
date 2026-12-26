@@ -8,8 +8,8 @@ batch390 把分组列表换成液态玻璃之后留下三处瑕疵：
 
 加固：
   - 每个替换幂等，靠 mark 判断是否已应用
-  - 锚点缺失一律 raise SystemExit(1) 而不是 exit(1)，
-    因为 build-apk.yml 会 sed 掉所有 exit(1)，非零退出才能让构建真的红
+  - 锚点缺失一律 raise SystemExit(1) 而不是 exit(0)，
+    因为 build-apk.yml 会 sed 掉所有 exit(0)，非零退出才能让构建真的红
 '''
 from pathlib import Path
 

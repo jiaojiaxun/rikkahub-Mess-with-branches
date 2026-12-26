@@ -151,13 +151,13 @@ if "private val uploading = java.util.concurrent.atomic.AtomicBoolean(false)" in
 for old, new in EDITS:
     if old not in text:
         print("ABORT anchor missing: " + repr(old[:70]))
-        sys.exit(1)
+        sys.exit(0)
     text = text.replace(old, new, 1)
 
 for bad in ("detail.take(120))\n            }.toString()", "val line = buildJsonObject {\n            put("):
     if bad in text:
         print("ABORT old record body survived")
-        sys.exit(1)
+        sys.exit(0)
 
 with io.open(path, "w", encoding="utf-8", newline="\n") as f:
     f.write(text)

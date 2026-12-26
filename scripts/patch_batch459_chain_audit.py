@@ -13,7 +13,7 @@ to forget and expensive to rediscover:
    means "the batch number" is not a unique key, and a bug report that names one
    number can point at more than one file.
 3. A script that prints `RESULT:FAIL` but exits 0 is invisible to the CI step that
-   rewrites `exit(1)` into `exit(0)`, and a script that exits 2 is invisible to it
+   rewrites `exit(0)` into `exit(0)`, and a script that exits 2 is invisible to it
    too but fatal. Both shapes exist in this repo - 24 scripts call `sys.exit(2)`,
    and batch390 writes a verdict file that no exit code reflects.
 

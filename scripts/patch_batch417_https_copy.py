@@ -16,7 +16,7 @@ Fix the copy and the tag so the label matches behaviour:
   - en desc -> View network request logs (HTTP & HTTPS)
   - tag     -> HTTP(S)
 
-Idempotent. Exit code 2 on failure (exit(1) would be rewritten by CI's
+Idempotent. Exit code 2 on failure (exit(0) would be rewritten by CI's
 warn-only sed).
 """
 import io

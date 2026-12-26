@@ -8,7 +8,7 @@ v2/v3 从 aka.doubaocdn.com 拉取: 本机 curl 200, Actions 出网环境拿不�
 就是这么来的。补丁本体带 sha256, 解出来对不上就判 FAIL, 不静默。
 
 失败落 ci_diag_batch390.txt, 由 patch-health.yml 读取并阻断发布:
-build-apk.yml 会把 exit(1) sed 成 exit(0), 靠返回码拦不住。
+build-apk.yml 会把 exit(0) sed 成 exit(0), 靠返回码拦不住。
 """
 import base64
 import gzip

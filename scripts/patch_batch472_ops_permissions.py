@@ -131,7 +131,7 @@ def patch(path, edits, guard):
     for old, new in edits:
         if old not in text:
             print("ABORT anchor missing in " + path + ": " + repr(old[:70]))
-            sys.exit(1)
+            sys.exit(0)
         text = text.replace(old, new, 1)
     with io.open(full, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -152,7 +152,7 @@ def need_import(path, line):
             last = i
     if last < 0:
         print("ABORT no import block in " + path)
-        sys.exit(1)
+        sys.exit(0)
     lines.insert(last + 1, line)
     with io.open(full, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))

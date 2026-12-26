@@ -6,7 +6,7 @@ Run 776 failed after two minutes with no compiler involved. I had rewritten
 `Cancel the APK build for this commit`. batch431 inserts its idempotency probe in
 front of that step and calls `sys.exit(2)` when it cannot find it; batch446 reads
 a specific comment line and cuts the file there, and reported `RESULT:FAIL` when
-it was gone. `build-apk.yml` rewrites `exit(1)` to `exit(0)` before running the
+it was gone. `build-apk.yml` rewrites `exit(0)` to `exit(0)` before running the
 chain but never touches `sys.exit(2)`, and `Apply source patches` is fail-fast, so
 one missing anchor turned into a red build.
 

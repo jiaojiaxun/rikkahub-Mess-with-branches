@@ -15,7 +15,7 @@
   - 高级服务 -> Gears，关于 -> InformationCircle，请求日志 -> DocumentCode
   - 同步增删 import
 
-加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(1)。
+加固：锚点缺失一律 raise SystemExit(1)，因为 build-apk.yml 会 sed 掉 exit(0)。
 '''
 from pathlib import Path
 

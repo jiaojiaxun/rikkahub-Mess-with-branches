@@ -56,7 +56,7 @@ running every `scripts/patch_*.py` in CI order with failures *not* suppressed.
 Four entry scripts (`patch_chat_ui_tools.py`, `patch_local_tool_page.py`,
 `patch_skin_store_init.py`, `patch_chat_page_html.py`) followed by
 `ls scripts/patch_batch*.py | sort -V` - 450 files in total at the time of
-writing, growing by one per batch. CI rewrites `exit(1)` to `exit(0)` before
+writing, growing by one per batch. CI rewrites `exit(0)` to `exit(0)` before
 running them, so a script that cannot find its anchor prints an `::error::`
 annotation and the build carries on. A red annotation therefore does not mean a
 broken build, and a green build does not mean every script landed.
