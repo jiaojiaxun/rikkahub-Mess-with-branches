@@ -11,7 +11,7 @@ previous state is always one git operation away.
 |---|---|---|
 | Known-good branch | `backup/pre-hardening-771` | the exact commit that built run771: green, six dex markers verified by hand |
 | Every change | one commit | `batch<N>` script + docs, no source edits committed by hand |
-| Verification | `Verify feature markers in APK` | a build that drops a feature fails before publishing |
+| Verification | `Audit APK markers (report-only)` + `scripts/verify_apk_markers.py` | every build prints which dex markers are present; report-only until someone flips `--strict` |
 
 ## Rolling back one batch
 
@@ -67,7 +67,7 @@ build by design.
 
 | Batch | What it changed | How to undo |
 |---|---|---|
-| 452 | Gradle build cache on (`org.gradle.caching`) | `git revert 43481f2` |
+| 452 | Gradle build cache on (`org.gradle.caching`) | `git revert 43481f2` (retired again by 467: the script is now a no-op notice) |
 | 453 | download cache + retries (`scripts/pyhook/sitecustomize.py`) | `git revert 1d9f3c4` |
 | 454 | image strip under the bubble for four tools | `git revert fa5cd4e` |
 | 455 | palette contrast fix (outline, onPrimary, ...) | `git revert 06df08d` |
@@ -105,3 +105,37 @@ Nothing here touches stored data or app state - it is all draw-time colour.
 | model whitelist | `utils/DeviceProfile.kt` (`23117RK66C`) | empty `VERIFIED_MODELS` -> every device-tuned feature goes dormant, nothing else breaks |
 | boost + battery row gate | `RouteActivity`, `SettingPreferencesGeneralPage` | revert the two `DeviceProfile.isVerified` conditions |
 | about-page status | `SettingAboutPage.kt` | drop the `· $adapted` suffix |
+
+## Batch 466 - switching assistant keeps the conversation
+
+| what | where | revert |
+| --- | --- | --- |
+| picking another assistant re-hangs the open conversation instead of opening a new one | `ChatDrawer.kt`, `AssistantItem` onClick via `moveConversationToAssistant` | go back to `setSelectAssistant` + `navController.navigate(ChatRoute)` |
+| toast `rh_switch_assistant_kept` | `ChatDrawer.kt`, `strings.xml` | drop the call and the string |
+| the highlighted row follows `assistant.id == current.assistantId` | `ChatDrawer.kt` | compare against `selectAssistant` again |
+
+## Batch 467 - build cost, and the cache that was never really tried
+
+Everything here sits outside `scripts/`: workflows and `gradle.properties` take
+effect on the checkout itself, so this batch is whole-file commits, not a patch
+script. Nothing in it changes app behaviour.
+
+| what | where | revert |
+| --- | --- | --- |
+| `org.gradle.caching=true` | `gradle.properties` | delete the line; the build cache returns to its default (off) |
+| cache step persists `~/.gradle/caches`, `~/.gradle/wrapper/dists`, `.batch133-upstream` | `.github/workflows/build-apk.yml` | `git revert` the workflow commit |
+| `--no-daemon` dropped from four Gradle invocations | same | put it back, and put it back in batch441's anchor too - that script edits this file and fails loudly if the text it expects is gone |
+| `concurrency: apk-<ref>`, `cancel-in-progress: true` | top of the workflow | delete the block |
+| `paths-ignore: docs/**, **.md, LICENSE` | `on.push` | delete the filter |
+| `Audit APK markers (report-only)` step + `scripts/verify_apk_markers.py` | workflow + new script | delete the step; the script is inert on its own |
+| `batch452` / `batch461` retired in place | `scripts/patch_batch452_gradle_cache.py`, `scripts/patch_batch461_gradle_cache_off.py` | restore from `backup/pre-hardening-771`; both are now no-op notices that print why |
+
+Why the earlier "the cache made it slower" conclusion did not hold, in one
+paragraph: the `actions/cache` path was `~/.gradle/build-cache`, but Gradle writes
+its local build cache to `~/.gradle/caches/build-cache-1`. Those runs paid a
+multi-gigabyte restore and save of `~/.gradle/caches` while caching a directory
+nothing writes to, and the no-cache arm's own spread (20m34s, 14m05s, 15m41s,
+16m15s) was already wider than the effect being measured. Batch467 caches the
+directory Gradle actually reads, keeps one daemon alive across the four
+invocations, and stops GitHub from spending 20 minutes compiling for a one-line
+`docs/` edit.
