@@ -1,0 +1,424 @@
+run=51978266653
+3011 full.log
+--- picked ---
+348:build	Apply source patches	2026-12-26T16:53:05.2124579Z ^[[36;1m    echo "== applying $f"^[[0m
+351:build	Apply source patches	2026-12-26T16:53:05.2125646Z ^[[36;1m      echo "::error title=Patch failed: $f::$msg"^[[0m
+363:build	Apply source patches	2026-12-26T16:53:05.2257542Z == applying scripts/patch_chat_ui_tools.py
+366:build	Apply source patches	2026-12-26T16:53:05.2539279Z == applying scripts/patch_local_tool_page.py
+369:build	Apply source patches	2026-12-26T16:53:05.2792787Z == applying scripts/patch_skin_store_init.py
+372:build	Apply source patches	2026-12-26T16:53:05.3043577Z == applying scripts/patch_chat_page_html.py
+375:build	Apply source patches	2026-12-26T16:53:05.3304996Z == applying scripts/patch_batch1.py
+393:build	Apply source patches	2026-12-26T16:53:05.3720655Z == applying scripts/patch_batch2.py
+401:build	Apply source patches	2026-12-26T16:53:05.4002756Z == applying scripts/patch_batch3.py
+415:build	Apply source patches	2026-12-26T16:53:05.4442670Z == applying scripts/patch_batch4.py
+420:build	Apply source patches	2026-12-26T16:53:05.4714289Z == applying scripts/patch_batch5.py
+427:build	Apply source patches	2026-12-26T16:53:05.5022141Z == applying scripts/patch_batch6.py
+437:build	Apply source patches	2026-12-26T16:53:05.5362479Z == applying scripts/patch_batch7.py
+442:build	Apply source patches	2026-12-26T16:53:05.5782174Z == applying scripts/patch_batch8.py
+451:build	Apply source patches	2026-12-26T16:53:05.6883246Z == applying scripts/patch_batch9.py
+456:build	Apply source patches	2026-12-26T16:53:05.7205064Z == applying scripts/patch_batch10.py
+463:build	Apply source patches	2026-12-26T16:53:05.7893200Z == applying scripts/patch_batch11.py
+468:build	Apply source patches	2026-12-26T16:53:05.8257976Z == applying scripts/patch_batch12.py
+473:build	Apply source patches	2026-12-26T16:53:05.8649504Z == applying scripts/patch_batch13.py
+478:build	Apply source patches	2026-12-26T16:53:05.9030669Z == applying scripts/patch_batch14.py
+485:build	Apply source patches	2026-12-26T16:53:05.9425562Z == applying scripts/patch_batch15.py
+491:build	Apply source patches	2026-12-26T16:53:06.0339407Z == applying scripts/patch_batch16.py
+494:build	Apply source patches	2026-12-26T16:53:06.0623643Z == applying scripts/patch_batch17.py
+497:build	Apply source patches	2026-12-26T16:53:06.0896108Z == applying scripts/patch_batch18.py
+500:build	Apply source patches	2026-12-26T16:53:06.1159137Z == applying scripts/patch_batch19.py
+503:build	Apply source patches	2026-12-26T16:53:06.1425028Z == applying scripts/patch_batch21b.py
+506:build	Apply source patches	2026-12-26T16:53:06.1730273Z == applying scripts/patch_batch21c.py
+509:build	Apply source patches	2026-12-26T16:53:06.1991745Z == applying scripts/patch_batch21e.py
+512:build	Apply source patches	2026-12-26T16:53:06.2247398Z == applying scripts/patch_batch23.py
+517:build	Apply source patches	2026-12-26T16:53:06.2515432Z == applying scripts/patch_batch24.py
+522:build	Apply source patches	2026-12-26T16:53:06.2809446Z == applying scripts/patch_batch25.py
+525:build	Apply source patches	2026-12-26T16:53:06.3066978Z == applying scripts/patch_batch26.py
+530:build	Apply source patches	2026-12-26T16:53:06.3338926Z == applying scripts/patch_batch27.py
+533:build	Apply source patches	2026-12-26T16:53:06.3597961Z == applying scripts/patch_batch28.py
+536:build	Apply source patches	2026-12-26T16:53:06.3862234Z == applying scripts/patch_batch29.py
+539:build	Apply source patches	2026-12-26T16:53:06.4122071Z == applying scripts/patch_batch30.py
+542:build	Apply source patches	2026-12-26T16:53:06.4385209Z == applying scripts/patch_batch31.py
+547:build	Apply source patches	2026-12-26T16:53:06.4683541Z == applying scripts/patch_batch32.py
+550:build	Apply source patches	2026-12-26T16:53:06.4953588Z == applying scripts/patch_batch33.py
+551:build	Apply source patches	2026-12-26T16:53:06.5222201Z == applying scripts/patch_batch34_whale.py
+557:build	Apply source patches	2026-12-26T16:53:07.7254763Z == applying scripts/patch_batch34_whale_static.py
+560:build	Apply source patches	2026-12-26T16:53:07.7973257Z == applying scripts/patch_batch35.py
+569:build	Apply source patches	2026-12-26T16:53:07.8267376Z == applying scripts/patch_batch36.py
+574:build	Apply source patches	2026-12-26T16:53:07.8533347Z == applying scripts/patch_batch37.py
+580:build	Apply source patches	2026-12-26T16:53:07.8802365Z == applying scripts/patch_batch38.py
+585:build	Apply source patches	2026-12-26T16:53:07.9064805Z == applying scripts/patch_batch39.py
+591:build	Apply source patches	2026-12-26T16:53:07.9319549Z == applying scripts/patch_batch41.py
+594:build	Apply source patches	2026-12-26T16:53:07.9599866Z == applying scripts/patch_batch42.py
+603:build	Apply source patches	2026-12-26T16:53:07.9873582Z == applying scripts/patch_batch43.py
+613:build	Apply source patches	2026-12-26T16:53:08.0142987Z == applying scripts/patch_batch44.py
+622:build	Apply source patches	2026-12-26T16:53:08.0477160Z == applying scripts/patch_batch45.py
+625:build	Apply source patches	2026-12-26T16:53:08.0748666Z == applying scripts/patch_batch46.py
+631:build	Apply source patches	2026-12-26T16:53:08.1041135Z == applying scripts/patch_batch47.py
+637:build	Apply source patches	2026-12-26T16:53:08.1303020Z == applying scripts/patch_batch48.py
+643:build	Apply source patches	2026-12-26T16:53:08.1624528Z == applying scripts/patch_batch50.py
+646:build	Apply source patches	2026-12-26T16:53:08.1883521Z == applying scripts/patch_batch51.py
+655:build	Apply source patches	2026-12-26T16:53:08.2164010Z == applying scripts/patch_batch52.py
+663:build	Apply source patches	2026-12-26T16:53:08.2475630Z == applying scripts/patch_batch53.py
+670:build	Apply source patches	2026-12-26T16:53:08.2752057Z == applying scripts/patch_batch54a.py
+677:build	Apply source patches	2026-12-26T16:53:08.3045464Z == applying scripts/patch_batch55_1.py
+686:build	Apply source patches	2026-12-26T16:53:08.3322076Z == applying scripts/patch_batch55_2.py
+693:build	Apply source patches	2026-12-26T16:53:08.3590382Z == applying scripts/patch_batch55_3.py
+703:build	Apply source patches	2026-12-26T16:53:08.3867154Z == applying scripts/patch_batch55_4b.py
+709:build	Apply source patches	2026-12-26T16:53:08.4149645Z == applying scripts/patch_batch55_4b_fix.py
+714:build	Apply source patches	2026-12-26T16:53:08.4417695Z == applying scripts/patch_batch56.py
+729:build	Apply source patches	2026-12-26T16:53:08.4683401Z == applying scripts/patch_batch59.py
+745:build	Apply source patches	2026-12-26T16:53:08.4997217Z == applying scripts/patch_batch61.py
+750:build	Apply source patches	2026-12-26T16:53:08.5159061Z == applying scripts/patch_batch62.py
+755:build	Apply source patches	2026-12-26T16:53:08.5431003Z == applying scripts/patch_batch63.py
+763:build	Apply source patches	2026-12-26T16:53:08.5712912Z == applying scripts/patch_batch64.py
+768:build	Apply source patches	2026-12-26T16:53:08.5975373Z == applying scripts/patch_batch65.py
+773:build	Apply source patches	2026-12-26T16:53:08.6234891Z == applying scripts/patch_batch66.py
+778:build	Apply source patches	2026-12-26T16:53:08.6496125Z == applying scripts/patch_batch67.py
+781:build	Apply source patches	2026-12-26T16:53:08.6646271Z == applying scripts/patch_batch68.py
+787:build	Apply source patches	2026-12-26T16:53:08.6923311Z == applying scripts/patch_batch69.py
+792:build	Apply source patches	2026-12-26T16:53:08.7193308Z == applying scripts/patch_batch70.py
+799:build	Apply source patches	2026-12-26T16:53:08.7504905Z == applying scripts/patch_batch71.py
+804:build	Apply source patches	2026-12-26T16:53:08.7786750Z == applying scripts/patch_batch72.py
+809:build	Apply source patches	2026-12-26T16:53:08.8054709Z == applying scripts/patch_batch73.py
+814:build	Apply source patches	2026-12-26T16:53:08.8321953Z == applying scripts/patch_batch74.py
+819:build	Apply source patches	2026-12-26T16:53:08.8598410Z == applying scripts/patch_batch75.py
+824:build	Apply source patches	2026-12-26T16:53:08.8868586Z == applying scripts/patch_batch76.py
+830:build	Apply source patches	2026-12-26T16:53:08.9148716Z == applying scripts/patch_batch77.py
+835:build	Apply source patches	2026-12-26T16:53:08.9423070Z == applying scripts/patch_batch78.py
+841:build	Apply source patches	2026-12-26T16:53:08.9691921Z == applying scripts/patch_batch79.py
+847:build	Apply source patches	2026-12-26T16:53:08.9968960Z == applying scripts/patch_batch80.py
+854:build	Apply source patches	2026-12-26T16:53:09.0250430Z == applying scripts/patch_batch81.py
+859:build	Apply source patches	2026-12-26T16:53:09.0517189Z == applying scripts/patch_batch82.py
+865:build	Apply source patches	2026-12-26T16:53:09.0783052Z == applying scripts/patch_batch83.py
+879:build	Apply source patches	2026-12-26T16:53:09.1071363Z == applying scripts/patch_batch85.py
+885:build	Apply source patches	2026-12-26T16:53:09.1350410Z == applying scripts/patch_batch86a.py
+892:build	Apply source patches	2026-12-26T16:53:09.1638597Z == applying scripts/patch_batch86b.py
+898:build	Apply source patches	2026-12-26T16:53:09.1971216Z == applying scripts/patch_batch86c.py
+901:build	Apply source patches	2026-12-26T16:53:09.2258930Z == applying scripts/patch_batch87.py
+904:build	Apply source patches	2026-12-26T16:53:09.2539519Z == applying scripts/patch_batch88.py
+909:build	Apply source patches	2026-12-26T16:53:09.2821787Z == applying scripts/patch_batch89.py
+912:build	Apply source patches	2026-12-26T16:53:09.3094114Z == applying scripts/patch_batch91.py
+921:build	Apply source patches	2026-12-26T16:53:09.3420812Z == applying scripts/patch_batch92.py
+931:build	Apply source patches	2026-12-26T16:53:09.3754874Z == applying scripts/patch_batch93.py
+934:build	Apply source patches	2026-12-26T16:53:09.4028041Z == applying scripts/patch_batch94.py
+937:build	Apply source patches	2026-12-26T16:53:09.4299024Z == applying scripts/patch_batch95.py
+943:build	Apply source patches	2026-12-26T16:53:09.4591822Z == applying scripts/patch_batch96.py
+949:build	Apply source patches	2026-12-26T16:53:09.4877518Z == applying scripts/patch_batch97.py
+952:build	Apply source patches	2026-12-26T16:53:09.5148106Z == applying scripts/patch_batch98.py
+955:build	Apply source patches	2026-12-26T16:53:09.5407063Z == applying scripts/patch_batch99.py
+958:build	Apply source patches	2026-12-26T16:53:09.5671531Z == applying scripts/patch_batch100.py
+961:build	Apply source patches	2026-12-26T16:53:09.5936259Z == applying scripts/patch_batch101.py
+964:build	Apply source patches	2026-12-26T16:53:09.6227639Z == applying scripts/patch_batch102.py
+969:build	Apply source patches	2026-12-26T16:53:09.6497094Z == applying scripts/patch_batch103.py
+972:build	Apply source patches	2026-12-26T16:53:09.6767891Z == applying scripts/patch_batch104.py
+975:build	Apply source patches	2026-12-26T16:53:09.7025518Z == applying scripts/patch_batch105.py
+978:build	Apply source patches	2026-12-26T16:53:09.7296965Z == applying scripts/patch_batch106.py
+981:build	Apply source patches	2026-12-26T16:53:09.7564126Z == applying scripts/patch_batch110.py
+984:build	Apply source patches	2026-12-26T16:53:09.7828182Z == applying scripts/patch_batch111.py
+987:build	Apply source patches	2026-12-26T16:53:09.8103727Z == applying scripts/patch_batch112.py
+992:build	Apply source patches	2026-12-26T16:53:09.8384583Z == applying scripts/patch_batch113.py
+995:build	Apply source patches	2026-12-26T16:53:09.8652281Z == applying scripts/patch_batch114.py
+1000:build	Apply source patches	2026-12-26T16:53:09.8933749Z == applying scripts/patch_batch115.py
+1003:build	Apply source patches	2026-12-26T16:53:09.9205735Z == applying scripts/patch_batch116.py
+1006:build	Apply source patches	2026-12-26T16:53:09.9471196Z == applying scripts/patch_batch117.py
+1009:build	Apply source patches	2026-12-26T16:53:09.9746650Z == applying scripts/patch_batch118.py
+1015:build	Apply source patches	2026-12-26T16:53:10.0053814Z == applying scripts/patch_batch119.py
+1018:build	Apply source patches	2026-12-26T16:53:10.0320907Z == applying scripts/patch_batch120.py
+1021:build	Apply source patches	2026-12-26T16:53:10.0600024Z == applying scripts/patch_batch121.py
+1024:build	Apply source patches	2026-12-26T16:53:10.0889532Z == applying scripts/patch_batch122.py
+1030:build	Apply source patches	2026-12-26T16:53:10.1220958Z == applying scripts/patch_batch123.py
+1035:build	Apply source patches	2026-12-26T16:53:10.1531138Z == applying scripts/patch_batch124.py
+1041:build	Apply source patches	2026-12-26T16:53:10.1834469Z == applying scripts/patch_batch130.py
+1052:build	Apply source patches	2026-12-26T16:53:10.2197335Z == applying scripts/patch_batch131.py
+1059:build	Apply source patches	2026-12-26T16:53:10.5467024Z == applying scripts/patch_batch132.py
+1065:build	Apply source patches	2026-12-26T16:53:10.6946428Z == applying scripts/patch_batch133.py
+1175:build	Apply source patches	2026-12-26T16:53:12.1483480Z == applying scripts/patch_batch134.py
+1182:build	Apply source patches	2026-12-26T16:53:12.1725441Z == applying scripts/patch_batch135.py
+1189:build	Apply source patches	2026-12-26T16:53:12.1994190Z == applying scripts/patch_batch136.py
+1194:build	Apply source patches	2026-12-26T16:53:12.2256677Z == applying scripts/patch_batch137.py
+1199:build	Apply source patches	2026-12-26T16:53:12.2526447Z == applying scripts/patch_batch138.py
+1204:build	Apply source patches	2026-12-26T16:53:12.2820835Z == applying scripts/patch_batch139.py
+1210:build	Apply source patches	2026-12-26T16:53:12.3104697Z == applying scripts/patch_batch140.py
+1218:build	Apply source patches	2026-12-26T16:53:12.3380858Z == applying scripts/patch_batch141.py
+1221:build	Apply source patches	2026-12-26T16:53:12.3645610Z == applying scripts/patch_batch142.py
+1224:build	Apply source patches	2026-12-26T16:53:12.3916546Z == applying scripts/patch_batch143.py
+1227:build	Apply source patches	2026-12-26T16:53:12.4182677Z == applying scripts/patch_batch144.py
+1232:build	Apply source patches	2026-12-26T16:53:12.4468355Z == applying scripts/patch_batch145.py
+1238:build	Apply source patches	2026-12-26T16:53:12.4739100Z == applying scripts/patch_batch146.py
+1241:build	Apply source patches	2026-12-26T16:53:12.4900973Z == applying scripts/patch_batch147.py
+1247:build	Apply source patches	2026-12-26T16:53:12.5066043Z == applying scripts/patch_batch148.py
+1250:build	Apply source patches	2026-12-26T16:53:12.5237112Z == applying scripts/patch_batch149.py
+1253:build	Apply source patches	2026-12-26T16:53:12.5465699Z == applying scripts/patch_batch150.py
+1260:build	Apply source patches	2026-12-26T16:53:12.5634167Z == applying scripts/patch_batch151.py
+1266:build	Apply source patches	2026-12-26T16:53:12.5789498Z == applying scripts/patch_batch152.py
+1272:build	Apply source patches	2026-12-26T16:53:12.5947246Z == applying scripts/patch_batch153.py
+1279:build	Apply source patches	2026-12-26T16:53:12.6109853Z == applying scripts/patch_batch154.py
+1284:build	Apply source patches	2026-12-26T16:53:12.6266718Z == applying scripts/patch_batch155.py
+1287:build	Apply source patches	2026-12-26T16:53:12.6433016Z == applying scripts/patch_batch156.py
+1294:build	Apply source patches	2026-12-26T16:53:12.6607128Z == applying scripts/patch_batch157.py
+1299:build	Apply source patches	2026-12-26T16:53:12.6768664Z == applying scripts/patch_batch158.py
+1305:build	Apply source patches	2026-12-26T16:53:12.6935190Z == applying scripts/patch_batch159.py
+1311:build	Apply source patches	2026-12-26T16:53:12.7101564Z == applying scripts/patch_batch160.py
+1314:build	Apply source patches	2026-12-26T16:53:12.7356605Z == applying scripts/patch_batch161.py
+1317:build	Apply source patches	2026-12-26T16:53:12.7622201Z == applying scripts/patch_batch162.py
+1323:build	Apply source patches	2026-12-26T16:53:12.7887475Z == applying scripts/patch_batch163.py
+1326:build	Apply source patches	2026-12-26T16:53:12.8145858Z == applying scripts/patch_batch164.py
+1332:build	Apply source patches	2026-12-26T16:53:12.8410326Z == applying scripts/patch_batch165.py
+1339:build	Apply source patches	2026-12-26T16:53:12.8664673Z == applying scripts/patch_batch166.py
+1345:build	Apply source patches	2026-12-26T16:53:12.8928975Z == applying scripts/patch_batch167.py
+1352:build	Apply source patches	2026-12-26T16:53:12.9208896Z == applying scripts/patch_batch168.py
+1360:build	Apply source patches	2026-12-26T16:53:12.9464218Z == applying scripts/patch_batch169.py
+1363:build	Apply source patches	2026-12-26T16:53:12.9733862Z == applying scripts/patch_batch170.py
+1366:build	Apply source patches	2026-12-26T16:53:12.9998378Z == applying scripts/patch_batch171.py
+1369:build	Apply source patches	2026-12-26T16:53:13.0262735Z == applying scripts/patch_batch197.py
+1374:build	Apply source patches	2026-12-26T16:53:13.0672955Z == applying scripts/patch_batch213_custom_tools.py
+1379:build	Apply source patches	2026-12-26T16:53:13.1105703Z == applying scripts/patch_batch214_custom_tools_verify.py
+1382:build	Apply source patches	2026-12-26T16:53:13.1390401Z == applying scripts/patch_batch215_rootfs_merge_loading.py
+1387:build	Apply source patches	2026-12-26T16:53:13.1686286Z == applying scripts/patch_batch216_merge_bulk_buttons.py
+1390:build	Apply source patches	2026-12-26T16:53:13.1980112Z == applying scripts/patch_batch217_squeeze_wire_fix.py
+1393:build	Apply source patches	2026-12-26T16:53:13.2253294Z == applying scripts/patch_batch218_rootfs_real_fix.py
+1396:build	Apply source patches	2026-12-26T16:53:13.2515633Z == applying scripts/patch_batch219_proot_port.py
+1401:build	Apply source patches	2026-12-26T16:53:14.6149051Z == applying scripts/patch_batch220_squeeze_x64_scan.py
+1404:build	Apply source patches	2026-12-26T16:53:14.8127295Z == applying scripts/patch_batch221_verify_all.py
+1409:build	Apply source patches	2026-12-26T16:53:14.8425753Z == applying scripts/patch_batch222_audit_quote_notify.py
+1414:build	Apply source patches	2026-12-26T16:53:14.8702906Z == applying scripts/patch_batch223_squeeze_diag.py
+1417:build	Apply source patches	2026-12-26T16:53:14.8851410Z == applying scripts/patch_batch224_squeeze_fix.py
+1420:build	Apply source patches	2026-12-26T16:53:14.9124443Z == applying scripts/patch_batch225_version_gate_search.py
+1425:build	Apply source patches	2026-12-26T16:53:14.9523056Z == applying scripts/patch_batch226_squeeze_fix.py
+1428:build	Apply source patches	2026-12-26T16:53:14.9812167Z == applying scripts/patch_batch227.py
+1433:build	Apply source patches	2026-12-26T16:53:16.4165890Z == applying scripts/patch_batch227_compress_single.py
+1436:build	Apply source patches	2026-12-26T16:53:16.4433758Z == applying scripts/patch_batch227_heart_rate.py
+1439:build	Apply source patches	2026-12-26T16:53:16.4770330Z == applying scripts/patch_batch228_diag.py
+1452:build	Apply source patches	2026-12-26T16:53:16.5243708Z == applying scripts/patch_batch228_merge_ignore_plus1.py
+1455:build	Apply source patches	2026-12-26T16:53:16.5502680Z == applying scripts/patch_batch228_planbar.py
+1460:build	Apply source patches	2026-12-26T16:53:16.5878350Z == applying scripts/patch_batch229.py
+1466:build	Apply source patches	2026-12-26T16:53:16.6158330Z == applying scripts/patch_batch229_conversation_config.py
+1469:build	Apply source patches	2026-12-26T16:53:16.6423424Z == applying scripts/patch_batch230_conversation_config_db.py
+1472:build	Apply source patches	2026-12-26T16:53:16.6684221Z == applying scripts/patch_batch230_short_memory.py
+1485:build	Apply source patches	2026-12-26T16:53:16.7019356Z == applying scripts/patch_batch231_a3_recon.py
+1510:build	Apply source patches	2026-12-26T16:53:16.7302159Z == applying scripts/patch_batch231_short_memory_ui.py
+1519:build	Apply source patches	2026-12-26T16:53:16.7648854Z == applying scripts/patch_batch232_a3_wiring.py
+1522:build	Apply source patches	2026-12-26T16:53:16.7935511Z == applying scripts/patch_batch233_a3_elvis_fix.py
+1525:build	Apply source patches	2026-12-26T16:53:16.8207475Z == applying scripts/patch_batch234_a4_ui_wiring.py
+1528:build	Apply source patches	2026-12-26T16:53:16.8503862Z == applying scripts/patch_batch234_config_migration_fix.py
+1531:build	Apply source patches	2026-12-26T16:53:16.8764945Z == applying scripts/patch_batch235_a4_suspend_fix.py
+1534:build	Apply source patches	2026-12-26T16:53:16.9045866Z == applying scripts/patch_batch236_rootfs_mirror_fallback.py
+1537:build	Apply source patches	2026-12-26T16:53:16.9308922Z == applying scripts/patch_batch237_planbar_priority.py
+1543:build	Apply source patches	2026-12-26T16:53:16.9574556Z == applying scripts/patch_batch238_context_estimate_on2_fix.py
+1550:build	Apply source patches	2026-12-26T16:53:16.9855749Z == applying scripts/patch_batch239_backup_delete_prompt.py
+1558:build	Apply source patches	2026-12-26T16:53:17.0129648Z == applying scripts/patch_batch240_memory_ui_and_tool_polish.py
+1565:build	Apply source patches	2026-12-26T16:53:17.0404779Z == applying scripts/patch_batch241_lossless_streaming_perf.py
+1571:build	Apply source patches	2026-12-26T16:53:17.0698483Z == applying scripts/patch_batch242_markdown_stream_freeze.py
+1574:build	Apply source patches	2026-12-26T16:53:17.0988808Z == applying scripts/patch_batch242_model_fold_fix.py
+1577:build	Apply source patches	2026-12-26T16:53:17.1258575Z == applying scripts/patch_batch243b_reasoning_and_translate_usage_v2.py
+1602:build	Apply source patches	2026-12-26T16:53:17.1763763Z == applying scripts/patch_batch243_reasoning_cache_and_translate_usage.py
+1621:build	Apply source patches	2026-12-26T16:53:17.2243632Z == applying scripts/patch_batch244b_probe_q9_q10_v2.py
+1628:build	Apply source patches	2026-12-26T16:53:17.4510283Z == applying scripts/patch_batch244_probe_q6_q9_q10.py
+1636:build	Apply source patches	2026-12-26T16:53:17.7056252Z == applying scripts/patch_batch245_zh_lite_stream_fill.py
+1643:build	Apply source patches	2026-12-26T16:53:17.7384716Z == applying scripts/patch_batch246_zh_local_tools_fill.py
+1650:build	Apply source patches	2026-12-26T16:53:17.7760366Z == applying scripts/patch_batch247_zh_oauth_fill.py
+1657:build	Apply source patches	2026-12-26T16:53:17.8158821Z == applying scripts/patch_batch248_zh_remaining_fill.py
+1666:build	Apply source patches	2026-12-26T16:53:17.8576598Z == applying scripts/patch_batch249_tool_expand_merge_ui.py
+1716:build	Apply source patches	2026-12-26T16:53:17.8954702Z == applying scripts/patch_batch250_quote_queue_fix.py
+1796:build	Apply source patches	2026-12-26T16:53:17.9331256Z == applying scripts/patch_batch251_io_pipeline_and_memory_probe.py
+1844:build	Apply source patches	2026-12-26T16:53:17.9568524Z == applying scripts/patch_batch252_rootfs_shell_fallback.py
+1874:build	Apply source patches	2026-12-26T16:53:17.9843799Z == applying scripts/patch_batch253_mcp_avatar.py
+1888:build	Apply source patches	2026-12-26T16:53:18.0143992Z == applying scripts/patch_batch254_model_switch_ui.py
+1965:build	Apply source patches	2026-12-26T16:53:18.0502744Z == applying scripts/patch_batch255_chatinput_model_id.py
+1976:build	Apply source patches	2026-12-26T16:53:18.0755195Z == applying scripts/patch_batch256_memory_orphan_query.py
+1989:build	Apply source patches	2026-12-26T16:53:18.1015980Z == applying scripts/patch_batch257b_throttle_import_fix.py
+1992:build	Apply source patches	2026-12-26T16:53:18.1165653Z == applying scripts/patch_batch257c_rollback_throttle.py
+2000:build	Apply source patches	2026-12-26T16:53:18.1431565Z == applying scripts/patch_batch257_stream_throttle.py
+2003:build	Apply source patches	2026-12-26T16:53:18.1586523Z == applying scripts/patch_batch258_ui_throttle_v2.py
+2011:build	Apply source patches	2026-12-26T16:53:18.1889080Z == applying scripts/patch_batch259_topbar_model.py
+2019:build	Apply source patches	2026-12-26T16:53:18.2164167Z == applying scripts/patch_batch260b_balance_fix.py
+2022:build	Apply source patches	2026-12-26T16:53:18.2498911Z == applying scripts/patch_batch260_topbar_pure_presentational.py
+2031:build	Apply source patches	2026-12-26T16:53:18.2722391Z == applying scripts/patch_batch261_mcp_tool_avatar.py
+2039:build	Apply source patches	2026-12-26T16:53:18.3010351Z == applying scripts/patch_batch262_avatar_replaces_icon.py
+2050:build	Apply source patches	2026-12-26T16:53:18.3291037Z == applying scripts/patch_batch263b_owner_position.py
+2053:build	Apply source patches	2026-12-26T16:53:18.3543003Z == applying scripts/patch_batch263_merge_memory_ownership.py
+2061:build	Apply source patches	2026-12-26T16:53:18.3827929Z == applying scripts/patch_batch264b_picker_block_end.py
+2069:build	Apply source patches	2026-12-26T16:53:18.4102734Z == applying scripts/patch_batch264_avatar_replaces_icon_v2.py
+2080:build	Apply source patches	2026-12-26T16:53:18.4382757Z == applying scripts/patch_batch265a_scripts_probe.py
+2131:build	Apply source patches	2026-12-26T16:53:18.6015422Z == applying scripts/patch_batch265_scripts_in_backup.py
+2142:build	Apply source patches	2026-12-26T16:53:18.6286222Z == applying scripts/patch_batch268_chatinput_session_model.py
+2150:build	Apply source patches	2026-12-26T16:53:18.6566109Z == applying scripts/patch_batch269_mcp_status_dot.py
+2158:build	Apply source patches	2026-12-26T16:53:18.6848406Z == applying scripts/patch_batch270_chatinput_import_fix.py
+2166:build	Apply source patches	2026-12-26T16:53:18.7123306Z == applying scripts/patch_batch271_approval_identity.py
+2174:build	Apply source patches	2026-12-26T16:53:18.7515434Z == applying scripts/patch_batch272_appcontrol_actions.py
+2180:build	Apply source patches	2026-12-26T16:53:18.7789359Z == applying scripts/patch_batch273_mcp_server_grants_ui.py
+2186:build	Apply source patches	2026-12-26T16:53:18.8128089Z == applying scripts/patch_batch274_cron_presets.py
+2189:build	Apply source patches	2026-12-26T16:53:18.8401027Z == applying scripts/patch_batch275_heart_rate_share.py
+2196:build	Apply source patches	2026-12-26T16:53:18.8738929Z == applying scripts/patch_batch276_fix_anchor_matcher.py
+2205:build	Apply source patches	2026-12-26T16:53:18.9200318Z == applying scripts/patch_batch277_appcontrol_service_fix.py
+2208:build	Apply source patches	2026-12-26T16:53:18.9462298Z == applying scripts/patch_batch278_covered_by_note.py
+2211:build	Apply source patches	2026-12-26T16:53:18.9760198Z == applying scripts/patch_batch279_approval_dead_code.py
+2214:build	Apply source patches	2026-12-26T16:53:19.0019910Z == applying scripts/patch_batch280_backup_delete_fix.py
+2217:build	Apply source patches	2026-12-26T16:53:19.0298004Z == applying scripts/patch_batch281_backup_delete_string_fix.py
+2220:build	Apply source patches	2026-12-26T16:53:19.0556230Z == applying scripts/patch_batch282_backup_toast_timing.py
+2223:build	Apply source patches	2026-12-26T16:53:19.0818167Z == applying scripts/patch_batch283_quote_hidden_filter.py
+2228:build	Apply source patches	2026-12-26T16:53:19.1100257Z == applying scripts/patch_batch284_quote_filter_indent_safe.py
+2231:build	Apply source patches	2026-12-26T16:53:19.1396741Z == applying scripts/patch_batch285_per_conversation_model.py
+2246:build	Apply source patches	2026-12-26T16:53:19.1713434Z == applying scripts/patch_batch286_per_conversation_model_display.py
+2251:build	Apply source patches	2026-12-26T16:53:19.1991065Z == applying scripts/patch_batch286_thought_drawer.py
+2264:build	Apply source patches	2026-12-26T16:53:19.2378305Z == applying scripts/patch_batch287_a4_rollback.py
+2277:build	Apply source patches	2026-12-26T16:53:19.2654332Z == applying scripts/patch_batch287_per_conversation_model_bind_guard.py
+2280:build	Apply source patches	2026-12-26T16:53:19.2919709Z == applying scripts/patch_batch288_smooth_stream.py
+2290:build	Apply source patches	2026-12-26T16:53:19.3232395Z == applying scripts/patch_batch289_thought_drawer_v2.py
+2305:build	Apply source patches	2026-12-26T16:53:19.3610576Z == applying scripts/patch_batch290_stream_resume_fix.py
+2314:build	Apply source patches	2026-12-26T16:53:19.3888738Z == applying scripts/patch_batch290_thought_polish.py
+2324:build	Apply source patches	2026-12-26T16:53:19.4191100Z == applying scripts/patch_batch291_drawer_group_timer.py
+2327:build	Apply source patches	2026-12-26T16:53:19.4343421Z == applying scripts/patch_batch292_drawer_timer_repair.py
+2332:build	Apply source patches	2026-12-26T16:53:19.4613218Z == applying scripts/patch_batch293_drawer_default_collapsed.py
+2337:build	Apply source patches	2026-12-26T16:53:19.4878169Z == applying scripts/patch_batch294_timer_freeze.py
+2342:build	Apply source patches	2026-12-26T16:53:19.5141596Z == applying scripts/patch_batch295_header_activity.py
+2353:build	Apply source patches	2026-12-26T16:53:19.5448215Z == applying scripts/patch_batch299_model_switch_mode.py
+2383:build	Apply source patches	2026-12-26T16:53:19.5789488Z == applying scripts/patch_batch300_topbar_bubbles.py
+2391:build	Apply source patches	2026-12-26T16:53:19.6079584Z == applying scripts/patch_batch301_locale_zh_en.py
+2397:build	Apply source patches	2026-12-26T16:53:19.6354438Z == applying scripts/patch_batch302_backup_settings_compat.py
+2404:build	Apply source patches	2026-12-26T16:53:19.6518992Z == applying scripts/patch_batch303_backup_agent_settings.py
+2407:build	Apply source patches	2026-12-26T16:53:19.6687935Z == applying scripts/patch_batch304_backup_test_fix.py
+2413:build	Apply source patches	2026-12-26T16:53:19.6857960Z == applying scripts/patch_batch305_remove_preview_search.py
+2418:build	Apply source patches	2026-12-26T16:53:19.7129269Z == applying scripts/patch_batch306_ws_busybox.py
+2428:build	Apply source patches	2026-12-26T16:53:20.2126154Z == applying scripts/patch_batch307_ws_manager_stage.py
+2433:build	Apply source patches	2026-12-26T16:53:20.2392842Z == applying scripts/patch_batch308_ws_proot_entry.py
+2438:build	Apply source patches	2026-12-26T16:53:20.2651796Z == applying scripts/patch_batch309_ws_rootfs_finalize.py
+2449:build	Apply source patches	2026-12-26T16:53:20.2938867Z == applying scripts/patch_batch310_ws_contract_audit.py
+2484:build	Apply source patches	2026-12-26T16:53:20.3661713Z == applying scripts/patch_batch311_ws_bind_placeholders.py
+2492:build	Apply source patches	2026-12-26T16:53:20.3931074Z == applying scripts/patch_batch312_ws_compile_fix.py
+2499:build	Apply source patches	2026-12-26T16:53:20.4320069Z == applying scripts/patch_batch313_ws_trimstart_fix.py
+2505:build	Apply source patches	2026-12-26T16:53:20.4643054Z == applying scripts/patch_batch314_ws_direct_entry.py
+2510:build	Apply source patches	2026-12-26T16:53:20.4900717Z == applying scripts/patch_batch315_restore_search_fix_topbar.py
+2516:build	Apply source patches	2026-12-26T16:53:20.5184552Z == applying scripts/patch_batch316_deepseek_search.py
+2526:build	Apply source patches	2026-12-26T16:53:20.5374221Z == applying scripts/patch_batch317_backup_await.py
+2540:build	Apply source patches	2026-12-26T16:53:20.5674280Z == applying scripts/patch_batch317_live_purpose.py
+2551:build	Apply source patches	2026-12-26T16:53:20.5994000Z == applying scripts/patch_batch318_dsh_chrome_file.py
+2556:build	Apply source patches	2026-12-26T16:53:20.6156708Z == applying scripts/patch_batch319_dsh_wiring.py
+2573:build	Apply source patches	2026-12-26T16:53:20.6507311Z == applying scripts/patch_batch320_dsh_fix.py
+2579:build	Apply source patches	2026-12-26T16:53:20.6681425Z == applying scripts/patch_batch321_dsh_balance_fix.py
+2584:build	Apply source patches	2026-12-26T16:53:20.6844110Z == applying scripts/patch_batch322_dsh_balance_guard.py
+2589:build	Apply source patches	2026-12-26T16:53:20.7002863Z == applying scripts/patch_batch323_dsh_semantics.py
+2595:build	Apply source patches	2026-12-26T16:53:20.7167751Z == applying scripts/patch_batch324_dsh_wiring_fix.py
+2603:build	Apply source patches	2026-12-26T16:53:20.7335464Z == applying scripts/patch_batch325_dsh_placeholder.py
+2609:build	Apply source patches	2026-12-26T16:53:20.7493936Z == applying scripts/patch_batch326_files_picker_capabilities.py
+--- tail ---
+build	Apply source patches	2026-12-26T16:53:21.5256226Z ##[error]OK silent pricing model cycle
+build	Apply source patches	2026-12-26T16:53:21.5258423Z == applying scripts/patch_batch349_remote_db.py
+build	Apply source patches	2026-12-26T16:53:21.5384807Z SecretCipher:wrote | SshWorkspaceSettings:wrote | entity:imports | entity:fields | entity:methods | dbclass:version38 | dbclass:migration | di:import | di:register | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.5434634Z SecretCipher:wrote | SshWorkspaceSettings:wrote | entity:imports | entity:fields | entity:methods | dbclass:version38 | dbclass:migration | di:import | di:register | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.5436380Z == applying scripts/patch_batch350_billing_label.py
+build	Apply source patches	2026-12-26T16:53:21.5550799Z sheet: model name moved into parentheses
+build	Apply source patches	2026-12-26T16:53:21.5551303Z sheet: sub line now peak + local estimate only
+build	Apply source patches	2026-12-26T16:53:21.5551655Z balance (0, 0) -> (0, 0)
+build	Apply source patches	2026-12-26T16:53:21.5551926Z written 35754 bytes
+build	Apply source patches	2026-12-26T16:53:21.5552692Z ##[error]OK cost (model) format
+build	Apply source patches	2026-12-26T16:53:21.5599240Z written 35754 bytes
+build	Apply source patches	2026-12-26T16:53:21.5600199Z ##[error]OK cost (model) format
+build	Apply source patches	2026-12-26T16:53:21.5601756Z == applying scripts/patch_batch350_phone_screenshot.py
+build	Apply source patches	2026-12-26T16:53:21.5726571Z [batch350] wrote PhoneScreenshot.kt
+build	Apply source patches	2026-12-26T16:53:21.5727231Z [batch350] PhoneCore: Result.imageUrl added
+build	Apply source patches	2026-12-26T16:53:21.5727602Z [batch350] PhoneCore: screen reads image arg
+build	Apply source patches	2026-12-26T16:53:21.5728009Z [batch350] PhoneTools: run Text+Image, screen schema +image
+build	Apply source patches	2026-12-26T16:53:21.5728382Z [batch350] DONE
+build	Apply source patches	2026-12-26T16:53:21.5729097Z ##[error]batch350 END lines=5
+build	Apply source patches	2026-12-26T16:53:21.5774222Z [batch350] DONE
+build	Apply source patches	2026-12-26T16:53:21.5775111Z ##[error]batch350 END lines=5
+build	Apply source patches	2026-12-26T16:53:21.5776669Z == applying scripts/patch_batch350_remote_repository.py
+build	Apply source patches	2026-12-26T16:53:21.5891628Z repo:wrote 23124 | di:import | di:pool | di:ctor | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.5939558Z repo:wrote 23124 | di:import | di:pool | di:ctor | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.5941918Z == applying scripts/patch_batch351_remote_tools.py
+build	Apply source patches	2026-12-26T16:53:21.6052315Z tools:wrote 28362 | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6099129Z tools:wrote 28362 | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6101965Z == applying scripts/patch_batch352a_remote_editor.py
+build	Apply source patches	2026-12-26T16:53:21.6215094Z WorkspaceSshEditorVM.kt:wrote | WorkspaceSshEditorPage.kt:wrote | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6263800Z WorkspaceSshEditorVM.kt:wrote | WorkspaceSshEditorPage.kt:wrote | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6265880Z == applying scripts/patch_batch352b_remote_nav.py
+build	Apply source patches	2026-12-26T16:53:21.6419770Z route-import:ok | route-screen:ok | route-entry:ok | wp-fab:ok | wp-state:ok | wp-sheet:ok | wp-subtitle:ok | strings-en:ok | strings-zh:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6468304Z route-import:ok | route-screen:ok | route-entry:ok | wp-fab:ok | wp-state:ok | wp-sheet:ok | wp-subtitle:ok | strings-en:ok | strings-zh:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6470649Z == applying scripts/patch_batch353_remote_detail.py
+build	Apply source patches	2026-12-26T16:53:21.6620328Z basic-ssh:ok | approval-gate:ok | approval-fn:ok | actions-edit:ok | vm-race:ok | strings-en:ok | strings-zh:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6669779Z basic-ssh:ok | approval-gate:ok | approval-fn:ok | actions-edit:ok | vm-race:ok | strings-en:ok | strings-zh:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6672124Z == applying scripts/patch_batch354_remote_prompt.py
+build	Apply source patches	2026-12-26T16:53:21.6785621Z transformer:wrote 13911 | repo-shell:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6831363Z transformer:wrote 13911 | repo-shell:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6833843Z == applying scripts/patch_batch355a_remote_terminal_core.py
+build	Apply source patches	2026-12-26T16:53:21.6943233Z TerminalTransport:wrote | TerminalSessionClient:wrote | TerminalOutput:wrote | ByteQueue:wrote | gradle:wrote | manifest:wrote | settings:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6988078Z TerminalTransport:wrote | TerminalSessionClient:wrote | TerminalOutput:wrote | ByteQueue:wrote | gradle:wrote | manifest:wrote | settings:ok | RESULT:OK
+build	Apply source patches	2026-12-26T16:53:21.6990306Z == applying scripts/patch_batch355b_remote_terminal_emulator.py
+build	Apply source patches	2026-12-26T16:53:22.6413309Z Traceback (most recent call last):
+build	Apply source patches	2026-12-26T16:53:22.6414320Z   File "/home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches/scripts/patch_batch355b_remote_terminal_emulator.py", line 69, in <module>
+build	Apply source patches	2026-12-26T16:53:22.6415165Z     with open(SESSION, "r", encoding="utf-8") as f:
+build	Apply source patches	2026-12-26T16:53:22.6415536Z          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+build	Apply source patches	2026-12-26T16:53:22.6416162Z FileNotFoundError: [Errno 2] No such file or directory: 'terminal/src/main/java/com/termux/terminal/TerminalSession.java'
+build	Apply source patches	2026-12-26T16:53:22.6641151Z ##[error]Traceback (most recent call last):   File "/home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches/scripts/patch_batch355b_remote_terminal_emulator.py", line 69, in <module>     with open(SESSION, "r", encoding="utf-8") as f:          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ FileNotFoundError: [Errno 2] No such file or directory: 'terminal/src/main/java/com/termux/terminal/TerminalSession.java' 
+build	Apply source patches	2026-12-26T16:53:22.6647631Z ##[error]Process completed with exit code 1.
+build	Snapshot patched sources	﻿2026-12-26T16:53:22.6697216Z ##[group]Run git config user.name  "github-actions[bot]"
+build	Snapshot patched sources	2026-12-26T16:53:22.6697682Z ^[[36;1mgit config user.name  "github-actions[bot]"^[[0m
+build	Snapshot patched sources	2026-12-26T16:53:22.6698105Z ^[[36;1mgit config user.email "github-actions[bot]@users.noreply.github.com"^[[0m
+build	Snapshot patched sources	2026-12-26T16:53:22.6698488Z ^[[36;1mgit add -A^[[0m
+build	Snapshot patched sources	2026-12-26T16:53:22.6698765Z ^[[36;1mgit commit -m "snapshot: run 819" --quiet || true^[[0m
+build	Snapshot patched sources	2026-12-26T16:53:22.6699130Z ^[[36;1mgit push --force origin HEAD:refs/heads/snapshot^[[0m
+build	Snapshot patched sources	2026-12-26T16:53:22.6720591Z shell: /usr/bin/bash -e {0}
+build	Snapshot patched sources	2026-12-26T16:53:22.6720851Z env:
+build	Snapshot patched sources	2026-12-26T16:53:22.6721170Z   JAVA_HOME: /opt/hostedtoolcache/Java_JetBrains_jdk/21.0.11-1163.125/x64
+build	Snapshot patched sources	2026-12-26T16:53:22.6721783Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_JetBrains_jdk/21.0.11-1163.125/x64
+build	Snapshot patched sources	2026-12-26T16:53:22.6722154Z   MAVEN_ARGS: -ntp
+build	Snapshot patched sources	2026-12-26T16:53:22.6722369Z ##[endgroup]
+build	Snapshot patched sources	2026-12-26T16:53:25.6453107Z To https://github.com/jiaojiaxun/rikkahub-Mess-with-branches
+build	Snapshot patched sources	2026-12-26T16:53:25.6453809Z  + 0323c9a...2ccfc71 HEAD -> snapshot (forced update)
+build	Upload build logs	﻿2026-12-26T16:53:25.6587964Z ##[group]Run actions/upload-artifact@v4
+build	Upload build logs	2026-12-26T16:53:25.6588355Z with:
+build	Upload build logs	2026-12-26T16:53:25.6588693Z   name: build-logs
+build	Upload build logs	2026-12-26T16:53:25.6589110Z   path: compile.log
+build	Upload build logs	build.log
+build	Upload build logs	test.log
+build	Upload build logs	stats-test.log
+build	Upload build logs	.patch_out.log
+build	Upload build logs	
+build	Upload build logs	2026-12-26T16:53:25.6589550Z   if-no-files-found: ignore
+build	Upload build logs	2026-12-26T16:53:25.6589892Z   compression-level: 6
+build	Upload build logs	2026-12-26T16:53:25.6590227Z   overwrite: false
+build	Upload build logs	2026-12-26T16:53:25.6590524Z   include-hidden-files: false
+build	Upload build logs	2026-12-26T16:53:25.6590872Z env:
+build	Upload build logs	2026-12-26T16:53:25.6591239Z   JAVA_HOME: /opt/hostedtoolcache/Java_JetBrains_jdk/21.0.11-1163.125/x64
+build	Upload build logs	2026-12-26T16:53:25.6591850Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_JetBrains_jdk/21.0.11-1163.125/x64
+build	Upload build logs	2026-12-26T16:53:25.6592311Z   MAVEN_ARGS: -ntp
+build	Upload build logs	2026-12-26T16:53:25.6618035Z ##[endgroup]
+build	Upload build logs	2026-12-26T16:53:25.8214460Z (node:3850) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build	Upload build logs	2026-12-26T16:53:25.8215136Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build	Upload build logs	2026-12-26T16:53:25.8307825Z Multiple search paths detected. Calculating the least common ancestor of all paths
+build	Upload build logs	2026-12-26T16:53:25.8310997Z The least common ancestor is /home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches. This will be the root directory of the artifact
+build	Upload build logs	2026-12-26T16:53:25.8312288Z No files were found with the provided path: compile.log
+build	Upload build logs	2026-12-26T16:53:25.8312854Z build.log
+build	Upload build logs	2026-12-26T16:53:25.8313252Z test.log
+build	Upload build logs	2026-12-26T16:53:25.8313652Z stats-test.log
+build	Upload build logs	2026-12-26T16:53:25.8314162Z .patch_out.log. No artifacts will be uploaded.
+build	Post Run actions/setup-java@v5	﻿2026-12-26T16:53:25.8576668Z Post job cleanup.
+build	Post Run actions/checkout@v4	﻿2026-12-26T16:53:26.0121627Z Post job cleanup.
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1157913Z [command]/usr/bin/git version
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1210288Z git version 2.56.1
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1262137Z Temporarily overriding HOME='/home/runner/work/_temp/cd9291a9-5633-487c-a82e-52288176299f' before making global git config changes
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1263444Z Adding repository directory to the temporary git global config as a safe directory
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1269210Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1313483Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1348939Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1619450Z Entering 'llama-cpp/native/llama.cpp'
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1688059Z Entering 'material3/material-color-utilities'
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1758414Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1783475Z http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1802583Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.1854111Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2087308Z Entering 'llama-cpp/native/llama.cpp'
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2111766Z http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2167586Z Entering 'material3/material-color-utilities'
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2189681Z http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2233369Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2263708Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2474032Z Entering 'llama-cpp/native/llama.cpp'
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2491705Z file:/home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches/.git/modules/llama-cpp/native/llama.cpp/config	remote.origin.url
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2510349Z Entering 'material3/material-color-utilities'
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2527569Z file:/home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches/.git/modules/material3/material-color-utilities/config	remote.origin.url
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2559291Z [command]/usr/bin/git config --file /home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches/.git/modules/llama-cpp/native/llama.cpp/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Run actions/checkout@v4	2026-12-26T16:53:26.2590056Z [command]/usr/bin/git config --file /home/runner/work/rikkahub-Mess-with-branches/rikkahub-Mess-with-branches/.git/modules/material3/material-color-utilities/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Complete job	﻿2026-12-26T16:53:26.2735205Z Cleaning up orphan processes
+build	Complete job	2026-12-26T16:53:26.3041579Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
