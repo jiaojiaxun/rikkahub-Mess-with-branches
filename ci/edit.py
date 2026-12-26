@@ -6,13 +6,17 @@ ROOT = os.getcwd()
 NL = chr(10)
 
 
+FAILS = []
+
+
 def sub(path, old, new, label, count=1):
     p = os.path.join(ROOT, path)
     s = io.open(p, encoding='utf-8').read()
     n = s.count(old)
     if n != count:
         print('FAIL %s: anchor %d (want %d)' % (label, n, count))
-        sys.exit(1)
+        FAILS.append(label)
+        return
     io.open(p, 'w', encoding='utf-8').write(s.replace(old, new, count))
     print('ok   %s' % label)
 
@@ -75,4 +79,4 @@ sub(B314,
     "        level = '::notice::' if head.startswith('SKIP ') else '::warning::'" + NL +
     "        print(level + 'batch314 ' + head[:700])",
     'batch314 report levels')
-print('RESULT:OK')
+print('RESULT:OK' if not FAILS else 'RESULT:FAIL ' + ','.join(FAILS))
