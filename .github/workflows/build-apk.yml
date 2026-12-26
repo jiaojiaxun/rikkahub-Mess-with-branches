@@ -91,23 +91,26 @@ jobs:
       - name: Install pnpm (used by :web:buildWebUi on Linux)
         run: npm install -g pnpm
 
-      # Three things are worth caching, and only three:
-      #   ~/.gradle/caches        dependency jars + the build cache entries themselves
-      #   ~/.gradle/wrapper/dists the Gradle distribution (7 MB download, 30 s unpack)
-      #   .batch133-upstream      the workspace/prOOT payload, which batch133 otherwise
-      #                           re-downloads from jsDelivr on every single run (53 s)
+      # Three paths are worth caching, and ~/.gradle/caches as a whole is not one of
+      # them. Measured: run791 (no restore, 13m45s) vs run797 (3.5 GB restore, 21m35s).
+      # The patch chain rewrites the app module on every run, so almost everything the
+      # build writes into that tree is stale before it is ever read back, while the
+      # restore still copies every byte onto an overlay filesystem.
+      #   ~/.gradle/caches/modules-2      dependency jars: pure network, re-downloaded otherwise
+      #   ~/.gradle/wrapper/dists         the Gradle distribution (7 MB download, 30 s unpack)
+      #   .batch133-upstream              the workspace/prOOT payload (53 s of jsDelivr per run)
       # The key follows the build scripts and batch133's pinned upstream commit, so a
       # change to either invalidates it instead of serving stale bytes.
       - name: Gradle + upstream cache
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
+            ~/.gradle/caches/modules-2
             ~/.gradle/wrapper/dists
             .batch133-upstream
-          key: rh-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'scripts/patch_batch133.py') }}
+          key: rh-v3-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'scripts/patch_batch133.py') }}
           restore-keys: |
-            rh-v2-${{ runner.os }}-
+            rh-v3-${{ runner.os }}-
 
       # Fixed release signing. The keystore is decoded into the runner's temporary
       # directory and passed to Gradle through ORG_GRADLE_PROJECT_* environment
