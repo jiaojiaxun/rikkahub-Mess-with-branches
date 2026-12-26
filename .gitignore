@@ -51,3 +51,7 @@ head.txt
 picked*.txt
 runs.json
 .recent*.txt
+
+# patch_batch133 leaves its downloaded upstream copy here; it is a cache, and in
+# CI it is restored by actions/cache instead of living in git.
+/.batch133-upstream/
