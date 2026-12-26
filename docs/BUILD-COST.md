@@ -62,9 +62,30 @@ that only moves the total by two minutes is not measurable here.
 - Earlier revisions of this file, of the comment above the cache step in
   `build-apk.yml`, and of `MAINTENANCE.md` §7 quoted **3.5 GB** as the restore
   size. That figure is an *estimate of the cache tree's size*, not a measured
-  restore size, and the word "measured" was applied to it in error. What was
-  actually measured is the wall clock: 791 (no restore) 13m45s against 797
-  (full-tree restore) 21m35s and 803 (restore) 18m18s. The conclusion does not
-  depend on the byte count - the tree is multi-gigabyte by construction, it holds
-  the transformed artifacts of a four-module Android build - but the number
-  should not be quoted as a measurement.
+  restore size, and the word "measured" was applied to it in error (in §7, in the
+  phrase "was measured at 3.5 GB of restore"). What was actually measured is the
+  wall clock: 791 (no restore) 13m45s against 797 (full-tree restore) 21m35s and
+  803 (restore) 18m18s. The conclusion does not depend on the byte count - the
+  tree is multi-gigabyte by construction, it holds the transformed artifacts of a
+  four-module Android build - but the number should not be quoted as a measurement.
+
+## Known gaps in CI (found 2026-12-26, not yet fixed)
+
+- **The unit-test steps are advisory.** Both `Unit tests (...)` steps carry
+  `continue-on-error: true`, so a red test produces a warning, not a red build.
+  Treat them as diagnostics; the hard gates are `Compile Kotlin`, `Build release
+  APK (R8)`, `Verify transformer carries batch419+420` and `Fail when a build step
+  failed`.
+- **`StatsScanTest` does not actually run in CI.** `patch_batch441_stats_single_pass.py`
+  inserts `--tests 'me.rerere.rikkahub.data.db.StatsScanTest'` into the test
+  command *inside `build-apk.yml` at build time*. A workflow's step scripts are
+  fixed when the run is dispatched, so that edit never affects the run that makes
+  it, and it is thrown away with the runner - the committed workflow still lists
+  three filters that do not cover `data.db`. Consequence: batch441's single-pass
+  scan is covered by local verification runs, not by CI. Fixing it means editing
+  the committed workflow (17 KB) through the API, because this environment has no
+  git push credentials and `GITHUB_TOKEN` cannot push `.github/workflows/*` - so
+  it is deferred deliberately, not forgotten.
+- **The daemon is now shared across two test tasks.** Harmless today (they run
+  sequentially), but if the steps are ever parallelised the shared daemon will
+  serialise them anyway.
