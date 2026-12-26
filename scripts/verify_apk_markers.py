@@ -44,6 +44,12 @@ MARKERS = [
     ('assistant switch keeps chat', 'rh_switch_assistant_kept'),
     ('assistant switch toast text', '当前对话保留'),
     ('device profile verified copy', 'device_profile_verified'),
+    # rhOps468-473: 操作日志 / 同步助手。四个标记分别落在日志本体、面板、
+    # 权限开关记录和到点文案上：任意一环被 R8 或锚点丢失吃掉都会在这里翻红。
+    ('ops journal file', 'ops_journal.jsonl'),
+    ('ops sync assistant panel', '同步助手'),
+    ('ops permission record', '清空所有工具授权'),
+    ('ops due countdown copy', '即将同步'),
 ]
 
 # The APK ships arm64-v8a only; anything else means an ABI change slipped in.
