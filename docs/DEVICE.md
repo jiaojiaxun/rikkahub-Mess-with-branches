@@ -35,3 +35,12 @@ build-tools that the fork already assumes.
 2. Run the three checks from the table (`unzip`, `zipalign`, `aapt2`).
 3. On-device: scroll a long conversation, watch the panel rate in developer options;
    the boost should engage on touch and drop when idle.
+
+## Batch log
+
+* 463 - this profile, the touch-refresh boost, the Xiaomi battery-exemption row, and a
+  `contentType` for the drawer list.
+* 464 - fix the non-exhaustive `when` that 463 introduced (a nullable
+  `LazyPagingItems.get()`); CI caught it, the chain replay could not.
+* run787 died in `setup-java` on a GitHub API rate limit before compiling anything -
+  unrelated to the patch, re-run for a real verdict.
