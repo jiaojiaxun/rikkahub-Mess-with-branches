@@ -14,6 +14,7 @@ local.properties
 
 # --- Personal / AI-agent workspace (not for the public fork) ---
 .claude/
+.agents/
 /docs/superpowers/
 **/CLAUDE.md
 **/AGENTS.md
