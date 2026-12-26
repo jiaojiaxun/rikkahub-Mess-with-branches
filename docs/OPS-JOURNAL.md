@@ -1,4 +1,4 @@
-# 操作日志与同步助手（batch468 – 473）
+# 操作日志与同步助手（batch468 – 475）
 
 备份页 WebDAV 分区顶部新增 **同步助手** 面板。它由一个后台"操作日志"驱动，不改数据库、不加依赖、不写 gradle。
 
@@ -54,7 +54,8 @@
 
 ## 验证档位（写清口径，不合并）
 
-- ✅ **编译通过**：run813（`1acc856` 首版）15m51s、run814（`be47885` 上传窗口修正）15m48s、run815（`144bd1f` 只传增量 + 启动对账）14m06s，三次都 SUCCESS，R8 真跑，产物 48.1 MB。
-- ✅ **产物含本功能**：run815 的 APK 里 `classes*.dex` 命中 `同步助手` / `ops-journal` / `OpsJournal` / `ops_journal.jsonl` / `正在同步` / `还没有记录到操作` / `没有待同步的操作` / `WebDAV 地址为空`（逐条直接搜 dex 字节，不是看日志）。`scripts/verify_apk_markers.py` 仍是原来 10 条，尚未把这两条并入常驻门禁。
+- ✅ **编译通过**：run813（`1acc856`）15m51s、run814（`be47885`）15m48s、run815（`144bd1f`）14m06s、run817（`37799b2`，含 472）、run820（`44b0a0a`，含 473 + 标记门禁 + 474）14m47s，均 SUCCESS，R8 真跑，产物 48.1 MB。
+- ✅ **产物含本功能**：run820 的 APK 用 `scripts/verify_apk_markers.py` 跑出 **14/14 标记 ok**（原 10 条 + `ops_journal.jsonl` / `同步助手` / `清空所有工具授权` / `即将同步`），结构冒烟同时过：只有 `arm64-v8a`、21 个 so 里 8/8 必需齐、`classes.dex`+`classes2.dex`+`resources.arsc` 都在、48.1 MB 未超 80 MB 上限。另逐条在 dex 里搜到 6 条权限记录文案与 `同步已在进行中` / `没有待同步的操作` / `还没有记录到操作`。
+- ⚠️ **run818 / run819 红的原因（与本功能无关）**：`patch_batch355b_remote_terminal_emulator.py` 从 `raw.githubusercontent` 拉 Termux 源文件，网络抖一下就在 `open(SESSION)` 上抛 `FileNotFoundError`——异常体不走 `exit(1)→exit(0)` 的 warn-only 转换，于是整个构建红。474 已改成 raw + jsdelivr 双源、每源两轮、退避 4s，全挂时先写 `ci_diag_batch355b_remote.txt` 再干净失败。
 - ⚠️ **装机/运行时未验证**：CI runner 是 x86_64，APK 只有 arm64-v8a，跑不起来；30 分钟计时、被杀后补同步、真实 WebDAV 上传都需要在真机上手动确认（改一次设置或关一次权限 → 等 30 分钟 → 看 `ops/` 目录出现 `ops-*.json`）。
 - ⚠️ **单测是 advisory**：CI 里 `continue-on-error`，job 绿不等于测试跑过。
