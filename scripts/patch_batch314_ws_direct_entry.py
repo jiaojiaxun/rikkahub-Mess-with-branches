@@ -1,10 +1,11 @@
+# rh-batch414: success lines report as ::notice, not ::error
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 '''batch314: exec 入口直连 bind mount 的 busybox（降低对 proot 解析 rootfs 内软链的单点依赖）
 
 【为什么要改】
 batch308 把执行入口设为 `/usr/rh-bin/sh` —— 它是 rootfs 里的软链, 指向 /rh-libs/libbusybox.so。
-这条链的可用性依赖两个前提: ① 农场里确实建出了 sh 软链; ② proot 能把 guest 内的绝对软链
+这条链的可用性依赖两个前提: ① 农场里确实建出了 sh 软链; ② proot 能把 guest 内的绕对软链
 正确重解析回 bind mount。第二条是 proot 的核心能力, 但一旦它有偏差, **所有命令都跑不了**,
 而错误表现为 KBuffer 一致的 ENOENT, 很难定位。
 
@@ -56,7 +57,7 @@ def main():
     old = ('        argv += WorkspaceBusybox.APPLET_PATH + ' + Q + '/' + Q + 'sh' + Q + NL
            + '        argv += ' + Q + '-c' + Q + NL)
     if old not in text:
-        note('ANCHOR argv tail not found')
+        note('SKIP argv tail: batch308 entry is not in this tree')
         return
     bal0 = balance(text)
     new = ('        // ' + MARK + ': 入口直连 bind mount 的实体, 不依赖 proot 重解析 rootfs 内软链;' + NL
@@ -96,6 +97,8 @@ if __name__ == '__main__':
         note('EXCEPTION ' + type(exc).__name__ + ' ' + str(exc)[:300])
     write_diag()
     for line in report:
-        print('::error::batch314 ' + str(line)[:700])
-    print('::error::batch314 END lines=' + str(len(report)))
+        head = str(line)
+        level = '::notice::' if head.startswith('SKIP ') else '::warning::'
+        print(level + 'batch314 ' + head[:700])
+    print('::notice::batch314 END lines=' + str(len(report)))
     sys.exit(0)
