@@ -1,4 +1,4 @@
-# 操作日志与同步助手（batch468 / 469 / 470）
+# 操作日志与同步助手（batch468 – 472）
 
 备份页 WebDAV 分区顶部新增 **同步助手** 面板。它由一个后台"操作日志"驱动，不改数据库、不加依赖、不写 gradle。
 
@@ -8,11 +8,12 @@
 | --- | --- | --- |
 | 改任意设置 | `SettingsStore.updateInternal()` 写盘成功之后 | 差异归类：`切换主题 → <id>` / `修改助手配置或权限（N 个助手）` / `修改 WebDAV 备份设置` / `切换对话模型`，都归不进就是 `修改了应用设置` |
 | 发一条消息 | `ChatService.sendMessage()` 早退之后 | `发送消息：<前 40 字>`，非文本记 `发送了一条非文本消息` |
+| 开关工具权限 | `ToolApprovalPreferences` 的 `setYolo` / `grantAlways` / `revoke` / `revokeAll` / `grantMcpServerAlways` / `revokeMcpServerAlways` | `开启全局自动批准（YOLO）` / `允许工具始终通过：<名>` / `撤销工具始终通过：<名>` / `清空所有工具授权` / `始终允许 MCP 服务：<键>` / `撤销 MCP 服务始终允许：<键>` |
 | 启动 / 一直开着 | `RouteActivity.onCreate()` 起一个每分钟对表的协程 | 只做同步判断，不记录 |
 
-日志落在 `files/ops_journal.jsonl`，一行一条 JSON（`ts` / `kind` / `detail`），最多保留 **400 行**（超出就重写尾部 400 行），单条 `detail` 最多 120 字。
+日志落在 `files/ops_journal.jsonl`，一行一条 JSON（`ts` / `kind` / `detail`），单条 `detail` 最多 120 字；文件超过 96 KB 才裁剪一次（保留尾部 400 行），避免每次写盘都全文重写。
 
-`launchCount`、`providerLastUsedAt` 这两个只由程序自己改的字段被 `isNoiseOnlyChange()` 排除，否则每次冷启动都会凭空开一轮计时。
+`launchCount`、`providerLastUsedAt`、`backupReminderConfig.lastBackupTime` 这几个只由程序自己改的字段被 `isNoiseOnlyChange()` 排除，否则每次冷启动或每次备份完都会凭空开一轮计时。
 
 ## 计时语义
 
@@ -26,23 +27,30 @@
 - 路径：`<配置的 path>/ops/ops-yyyyMMdd-HHmmss.json`（先 `MKCOL` 根目录，再 `MKCOL ops`）。
 - 内容只有一个 JSON：`app` / `schema` / `kind=ops-journal` / `syncedAt` / `windowStart` / `count` / `ops[]`。
 - `ops[]` **只装这一轮还没同步过的条目**（`ts > lastSyncAt`），包不随使用时间膨胀；远端每轮落一个文件，天然是审计流水（batch470）。
-- **不含**数据库、附件、媒体、provider 密钥；典型几 KB，理论上限约 60 KB（400 条 × 短摘要），常态远小于此。
+- **不含**数据库、附件、媒体、provider 密钥；典型几 KB。
 - 复用现成的 `WebDavClient`（`ensureCollectionExists` / `put(path, bytes, contentType)`），不碰 `WebDavSync.backup()` 的整包逻辑。
 
 ## 已知边界（对抗性检查结论）
 
 1. **上传窗口**：先取 `cutoff` 再读日志，上传途中新写入的记录不会被标成已同步；它们会自己开启下一轮（`pendingSince = 最旧的未上传条目`）。首版这里是"先读日志再取时间"，会让窗口内的新记录被误标为已同步，已由 batch469 修。
-2. **手动同步**会立即结束本轮（起点清零），之后的操作重新计时。
+2. **手动同步**会立即结束本轮（起点清零），之后的操作重新计时；没有待同步条目时直接返回 `没有待同步的操作`，不为"看起来成功"上传空包。
 3. **未配置 WebDAV** 时不会发网络请求（`url.isBlank()` 直接报错），只留一条 `Log.w`，面板上会显示失败原因。
 4. **失败退避不持久化**：重启后立刻重试一次，这是有意的（用户可能刚修好账号密码）。
 5. **日志写到主线程**：一次 append 几 KB 以内，包在 `runCatching` 里，磁盘满/只读不会崩，只记一条警告。
 6. **没有 Activity 时**：`record(null, …)` 依赖 `OpsJournal.attach()` 存下的 Application；设置写入路径通过 `get<Context>()` 兜底，两者都拿不到就丢弃（不崩）。
 7. **崩溃窗口**：进程在"追加日志行"与"落盘窗口起点"之间被杀，`attach()` 会对账（有 `ts > lastSyncAt` 的条目就把起点补成最旧那条），这一轮不会漏（batch470）。
-8. **手动同步**在没有待同步条目时直接返回 `没有待同步的操作`，不为了"看起来成功"上传空包。
+8. **并发上传**：`syncNow()` 用 `AtomicBoolean.compareAndSet` 做闸门，Activity 重建 / 手动按按钮 / 到点补同步撞在一起也只会有一次 PUT（batch471）。
+9. **日志灌满**：同一 `(kind, detail)` 在 2 秒内连续写入合并成一条，拖滑块之类的高频设置写不会把日志刷满（batch471）。
+
+## 472 补齐：权限开关与读窗口
+
+- **助手/工具权限不在 Settings 里**：工具审批写的是独立 DataStore（`tool_approval`），所以只挂 `SettingsStore.updateInternal` 抓不到"开关权限"。472 在 `ToolApprovalPreferences` 的 6 个写入口补记录：`setYolo`、`grantAlways`、`revoke`、`revokeAll`、`grantMcpServerAlways`、`revokeMcpServerAlways`。
+- **读窗口与裁剪阈值对齐**：`syncNow` / 启动对账改读最近 4096 条（原来 400），日志裁剪阈值从 512 KB 降到 96 KB，避免"超过 400 条的老条目没上传却被判为已同步"。
+- **attach 全程自防**：纯 JVM 单测里 `Context` 是 stub，`attach` 抛异常不能连带把设置写入或权限开关一起打挂。
 
 ## 验证档位（写清口径，不合并）
 
 - ✅ **编译通过**：run813（`1acc856` 首版）15m51s、run814（`be47885` 上传窗口修正）15m48s、run815（`144bd1f` 只传增量 + 启动对账）14m06s，三次都 SUCCESS，R8 真跑，产物 48.1 MB。
 - ✅ **产物含本功能**：run815 的 APK 里 `classes*.dex` 命中 `同步助手` / `ops-journal` / `OpsJournal` / `ops_journal.jsonl` / `正在同步` / `还没有记录到操作` / `没有待同步的操作` / `WebDAV 地址为空`（逐条直接搜 dex 字节，不是看日志）。`scripts/verify_apk_markers.py` 仍是原来 10 条，尚未把这两条并入常驻门禁。
-- ⚠️ **装机/运行时未验证**：CI runner 是 x86_64，APK 只有 arm64-v8a，跑不起来；30 分钟计时、被杀后补同步、真实 WebDAV 上传都需要在真机上手动确认（改一次设置 → 等 30 分钟 → 看 `ops/` 目录出现 `ops-*.json`）。
+- ⚠️ **装机/运行时未验证**：CI runner 是 x86_64，APK 只有 arm64-v8a，跑不起来；30 分钟计时、被杀后补同步、真实 WebDAV 上传都需要在真机上手动确认（改一次设置或关一次权限 → 等 30 分钟 → 看 `ops/` 目录出现 `ops-*.json`）。
 - ⚠️ **单测是 advisory**：CI 里 `continue-on-error`，job 绿不等于测试跑过。
