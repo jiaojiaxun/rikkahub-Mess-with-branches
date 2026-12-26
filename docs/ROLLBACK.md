@@ -114,28 +114,23 @@ Nothing here touches stored data or app state - it is all draw-time colour.
 | toast `rh_switch_assistant_kept` | `ChatDrawer.kt`, `strings.xml` | drop the call and the string |
 | the highlighted row follows `assistant.id == current.assistantId` | `ChatDrawer.kt` | compare against `selectAssistant` again |
 
-## Batch 467 - build cost, and the cache that was never really tried
+## Batch 467 - build cost
 
 Everything here sits outside `scripts/`: workflows and `gradle.properties` take
-effect on the checkout itself, so this batch is whole-file commits, not a patch
-script. Nothing in it changes app behaviour.
+effect on the checkout itself, so it is whole-file commits, not a patch script.
+Nothing in it changes app behaviour. The measurement, the two attempts and the
+final wiring are in `docs/BUILD-COST.md`; the short version:
 
 | what | where | revert |
 | --- | --- | --- |
-| `org.gradle.caching=true` | `gradle.properties` | delete the line; the build cache returns to its default (off) |
-| cache step persists `~/.gradle/caches`, `~/.gradle/wrapper/dists`, `.batch133-upstream` | `.github/workflows/build-apk.yml` | `git revert` the workflow commit |
-| `--no-daemon` dropped from four Gradle invocations | same | put it back, and put it back in batch441's anchor too - that script edits this file and fails loudly if the text it expects is gone |
+| `--no-daemon` dropped from four Gradle invocations | `.github/workflows/build-apk.yml` | put it back, and put it back in batch441's anchor too - that script edits this file and fails loudly when the text it expects is gone |
+| cache step keeps `modules-2`, the wrapper and `.batch133-upstream` | same | `git revert` the workflow commit |
+| `org.gradle.caching` left at its default (off), with the reason written down | `gradle.properties` | add the flag back if the cache scope is ever widened again |
 | `concurrency: apk-<ref>`, `cancel-in-progress: true` | top of the workflow | delete the block |
 | `paths-ignore: docs/**, **.md, LICENSE` | `on.push` | delete the filter |
 | `Audit APK markers (report-only)` step + `scripts/verify_apk_markers.py` | workflow + new script | delete the step; the script is inert on its own |
 | `batch452` / `batch461` retired in place | `scripts/patch_batch452_gradle_cache.py`, `scripts/patch_batch461_gradle_cache_off.py` | restore from `backup/pre-hardening-771`; both are now no-op notices that print why |
 
-Why the earlier "the cache made it slower" conclusion did not hold, in one
-paragraph: the `actions/cache` path was `~/.gradle/build-cache`, but Gradle writes
-its local build cache to `~/.gradle/caches/build-cache-1`. Those runs paid a
-multi-gigabyte restore and save of `~/.gradle/caches` while caching a directory
-nothing writes to, and the no-cache arm's own spread (20m34s, 14m05s, 15m41s,
-16m15s) was already wider than the effect being measured. Batch467 caches the
-directory Gradle actually reads, keeps one daemon alive across the four
-invocations, and stops GitHub from spending 20 minutes compiling for a one-line
-`docs/` edit.
+One trap, paid for once: `batch441` patches this workflow, so any edit to the
+Gradle invocations has to update that script's anchor in the same commit.
+run793 was a red build for exactly that reason.

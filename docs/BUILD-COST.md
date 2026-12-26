@@ -1,0 +1,58 @@
+# What a build costs
+
+This is the measurement behind batch467, kept because the first attempt at this
+question ("does caching help?") produced a wrong answer from a bad experiment, and
+a wrong answer that is written down is cheaper to correct than one that is not.
+
+## The runs
+
+Wall clock from the Actions run list (`timing.text`), same repository, same
+branch, same workflow, `fix/batch1`:
+
+| run | config | result |
+| --- | --- | --- |
+| 781 | baseline (no build cache, `modules-2`+wrapper cache, `--no-daemon` x4) | 14m19s |
+| 782 | baseline | 15m10s |
+| 783 | baseline | 20m56s |
+| 784 | baseline | 16m44s |
+| 785 | baseline | 17m03s |
+| 788 | baseline | 19m05s |
+| 789 | baseline | 19m58s |
+| 790 | baseline | 16m31s |
+| 791 | whole `~/.gradle/caches` cached, `org.gradle.caching=true`, daemon kept, **cache miss** | 13m45s |
+| 792 | same as 791, ran concurrently with 791 | 22m13s |
+| 797 | same as 791, **cache hit** (3.5 GB restore) | 21m35s |
+| 803 | same as 791, cache hit | 18m18s |
+| 804 | final wiring: `modules-2`+wrapper+`.batch133-upstream`, build cache off, daemon kept | 21m23s |
+
+## What the numbers say
+
+1. **Runner variance is 13m45s - 22m13s for the same code.** Any A/B on total wall
+   clock needs 5+ runs per arm to see a 2-minute effect; every "improvement" in
+   this table is smaller than the noise except the restore one.
+2. **Restoring the whole `~/.gradle/caches` tree is expensive.** 791 (no restore)
+   is the fastest run on record; 797 and 803 (restore) are 5-8 minutes slower.
+   The tree is multi-gigabyte and the patch chain rewrites the app module every
+   run, so most of what it contains is stale before it is read.
+3. **`org.gradle.caching` cannot pay for itself here.** With the app module
+   rewritten each run, the reusable surface is the few modules the chain does not
+   touch, and it is smaller than the cost of persisting and restoring the entries.
+4. **The stage costs are real and additive**: ~187 s patch chain, of which
+   `patch_batch133.py` is ~53 s of jsDelivr download, plus four Gradle invocations
+   that each used to start a fresh JVM.
+
+## What is in the tree now, and why
+
+| change | why it survives the doubling |
+| --- | --- |
+| `--no-daemon` removed from four Gradle calls | mechanism: one JVM, one configuration pass instead of four. Independent of runner speed. |
+| cache = `modules-2` + wrapper + `.batch133-upstream` | removes network work (dependency jars, 7 MB distribution, 53 s of jsDelivr) at a restore size of a few hundred MB, not gigabytes |
+| `org.gradle.caching` off | it writes entries nothing reads back; the flag is documented in `gradle.properties` with the measurement |
+| `paths-ignore` + `concurrency` | a doc-only push cannot change the APK, and a superseded build is cancelled instead of queued |
+
+## If someone wants a real A/B
+
+One variable at a time, same commit, five runs per arm, and read the per-step
+times (`Compile Kotlin`, `Build release APK (R8)`, `Apply source patches`) rather
+than the total - the total is dominated by runner speed and by queueing. Anything
+that only moves the total by two minutes is not measurable here.

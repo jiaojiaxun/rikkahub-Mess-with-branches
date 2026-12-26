@@ -65,9 +65,9 @@ you), and keep generated artefacts - APKs, logs, diagnostics - out of git.
 
 ## 6. Current known smells (reported, not hidden)
 
-`scripts/check_repo_hygiene.py` prints the current numbers; at batch466 it says:
+`scripts/check_repo_hygiene.py` prints the current numbers; at batch467 it says:
 467 patch scripts (463 batch + 4 entry), 3.7 MiB total, 36 shared batch numbers,
-133 scripts with no guard machinery, 11 scripts containing network calls, 1
+134 scripts with no guard machinery, 11 scripts containing network calls, 1
 script flagged for a hardcoded home path, and no stray diagnostics in the
 repository root.
 
@@ -76,12 +76,12 @@ That last flag is a false positive: `patch_batch352a_remote_editor.py` contains
 path the build touches. The checker matches the substring, which is the right
 trade for the 1 case in 400 that is real.
 
-## 7. What a build costs, and what the cache actually buys
+## 7. What a build costs, and where the time goes
 
-A build was 14-21 minutes before this section was written (run779-run790), and
-the spread inside that range is larger than anything the caches save - which is
-exactly why an earlier A/B "the cache made no difference" was not trustworthy.
-Measure the step, not the total.
+A build was 13-22 minutes across run779-run804, and the spread inside that range
+is larger than anything the caches save. That is why an earlier A/B "the cache
+made no difference" was not trustworthy, and also why the second attempt is
+written down here as *not disproven by stopwatch* rather than "faster".
 
 Where the time actually goes, measured on this tree:
 
@@ -92,20 +92,28 @@ Where the time actually goes, measured on this tree:
 | four Gradle invocations | ~4 x daemon start | `--no-daemon` threw the daemon away between steps |
 | compile + R8 | the rest | Kotlin + CMake for llama.cpp / LiteRT / mupdf |
 
-Four changes, all reversible by reverting the commit:
+What is in the tree now, each revertible by reverting one commit:
 
-1. **`org.gradle.caching=true`** in `gradle.properties`. This was the missing half
-   of every earlier cache attempt: the workflow cached `~/.gradle/caches` (which
-   is where build-cache entries live) but Gradle was never told to read or write
-   them, so the cache held dependencies only.
-2. **Daemon kept alive across steps.** `--no-daemon` was removed from all four
-   Gradle calls; the same JVM now serves compile, R8 and both test tasks instead
-   of paying configuration four times.
-3. **`.batch133-upstream` cached** next to the Gradle caches, keyed on
-   `patch_batch133.py` so a change to the pinned upstream commit invalidates it.
+1. **Daemon kept alive.** `--no-daemon` removed from all four Gradle calls, so one
+   JVM serves compile, R8 and both test tasks instead of configuring four times.
+   Batch441 edits this file and asserts on the test command, so its anchor was
+   updated in the same commit - that is the only place the flag was load-bearing.
+2. **A small, cheap cache.** `~/.gradle/caches/modules-2`, `~/.gradle/wrapper/dists`
+   and `.batch133-upstream`, keyed on the build scripts and batch133's pinned
+   commit. Caching the *whole* `~/.gradle/caches` tree was measured at 3.5 GB of
+   restore, and run797 (restore) took 21m35s against run791 (no restore) 13m45s.
+3. **`org.gradle.caching` is off again** and stays off. The workflow no longer
+   persists `~/.gradle/caches/build-cache-1`, so the flag would only write hundreds
+   of megabytes per run into a directory the job throws away.
 4. **`paths-ignore` for `docs/**`, `**.md`, `LICENSE`**, plus a `concurrency`
    group that cancels a superseded build on the same branch. Doc-only pushes
    cannot change the APK, and a queued second build only delays the first.
+
+The honest verdict: items 1, 3 and 4 are justified by mechanism (fewer JVM starts,
+less useless I/O, fewer builds) and item 2 by the restore-size measurement. None
+of them can be proved by wall clock on these runners - the same commit has taken
+13m45s and 22m13s on two different runners. `docs/BUILD-COST.md` has the full
+table and what a real A/B would require (5+ runs per arm, one variable at a time).
 
 What is still not worth doing, having looked: ccache for the native builds (the
 runner is cold every run and the objects do not survive), and merging the patch
