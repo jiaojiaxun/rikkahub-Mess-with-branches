@@ -1,6 +1,6 @@
 ## Fork changelog (batch 1 onwards)
 
-477 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
+480 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
 
 ### Interface
 - **iOS 26 Liquid Glass skin** - pure white / black canvas, layered glass surfaces, iOS radius scale and large-title behaviour (batch390, 391).
@@ -51,6 +51,8 @@
 - **The permission path was a separate store** - tool approvals live in their own DataStore, so wiring only `SettingsStore` recorded nothing; all six approval writers now journal too, and the read window was widened so old unsynced lines can never be marked as sent (472).
 - **"Sync assistant" panel** on the WebDAV tab: round start, real pending count (not the 8-row preview), last sync, the recent lines with a ✓/○ mark each, and a manual button behind a one-upload-at-a-time gate (468, 471, 473).
 - The 30-minute table loop survives a single failure instead of dying for the rest of the process, and a long error body no longer stretches the card (476); custom-theme edits and provider-config edits are classified instead of falling back to the generic label (477).
+- **The panel stopped reading the disk on the main thread** - it used to parse the journal twice every 5 seconds while visible; one IO-thread snapshot now feeds the list, the pending count and the total, and the card also names the last file that reached WebDAV (478-480).
+- **A round can no longer get stuck open** - a deduplicated write no longer opens a window, an empty window is closed before the "nothing to sync" error instead of leaving the card on "即将同步" forever, and a successful sync resets the dedupe state so the same action right after it still gets recorded (479).
 
 ### Text and localization
 - **Chinese coverage reaches roughly 84 %** of visible strings, with 300+ entries filled across settings, local tools, OAuth and streaming (245, 246, 247, 248, 403).

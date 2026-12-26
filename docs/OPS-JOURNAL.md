@@ -1,4 +1,4 @@
-# 操作日志与同步助手（batch468 – 477）
+# 操作日志与同步助手（batch468 – 480）
 
 备份页 WebDAV 分区顶部新增 **同步助手** 面板。它由一个后台"操作日志"驱动，不改数据库、不加依赖、不写 gradle。
 
@@ -48,7 +48,7 @@
 13. **workspace 工具授权另走一路**：`WorkspaceRepository.setToolApproval` 属于工作区级授权，不在 `ToolApprovalPreferences` 的 6 个入口里，暂不记录。
 14. **整包备份不含这份日志**：`ops_journal.jsonl` 落在 `files/` 根目录，而整包备份只扫 `uploads` / `fonts` / `skills` / `images` / `tool_outputs` / `workspaces` / `scripts` 这些子目录，所以它既不会把整包撑大，也不会混进普通备份。
 15. **对表循环不再被单次异常带走**：`syncIfDue` 外层 `try` 只吞普通异常（放行 `CancellationException`），一次失败不会让这个进程后续都不再自动同步（476）。
-16. **标记门禁仍是 report-only**：`verify_apk_markers.py` 现在盯 14 条（含 4 条 ops），但步骤是 `continue-on-error`；要等它连续绿一阵再变 `--strict`，这是它自己写的规则。
+16. **标记门禁仍是 report-only**：`verify_apk_markers.py` 现在盯 14 条（478 起 15 条，含 5 条 ops），但步骤是 `continue-on-error`；要等它连续绿一阵再变 `--strict`，这是它自己写的规则。
 
 ## 472 补齐：权限开关与读窗口
 
@@ -62,11 +62,17 @@
 - **面板**：失败文案限 3 行省略（HTTP 响应体可能几百字），列表加了"最近记录（最新在上，✓ 已同步 / ○ 待同步）"一行说明。
 - **归类更细**：自定义主题编辑 → `编辑自定义主题（N 个）`；模型服务配置 → `修改模型服务配置（N 个）`（只记条数）。
 
+## 478 / 479 / 480：面板与空轮
+
+- **主线程 IO**：面板原来每 5 秒在 composition 里调 `entries(8)` + `pendingCount()`，等于主线程每 5 秒两次读盘 + 两次 JSON 解析（日志最多 96 KB / 4096 行）。478 改成 `OpsJournal.snapshot()` 在 `Dispatchers.IO` 上一次读盘，同时算出列表 / 待同步 / 累计。
+- **空轮**：479 修了三处会让一轮"开着却永远传不出去"的洞 —— ① 被 2 秒去重吃掉的记录不再开窗口；② `syncNow` 发现日志为空或没有待同步条目时先收掉窗口再报错（原来只报错，面板会永远停在"即将同步"，还每 5 分钟白重试一次）；③ 同步成功后清掉去重状态，紧跟着做同一个操作不会被当成重复丢掉。
+- **文案**：从未同步不再显示 1970 年，改成"还没有同步过"；480 额外显示"上次同步文件：ops-*.json"，自动同步也能看出到底传了什么。
+
 ## 验证档位（写清口径，不合并）
 
-- ✅ **编译通过**：run813（`1acc856`）15m51s、run814（`be47885`）15m48s、run815（`144bd1f`）14m06s、run817（`37799b2`，含 472）、run820（`44b0a0a`，含 473 + 标记门禁 + 474）14m47s、run821（`9a7df08`，含 475）19m51s，均 SUCCESS，R8 真跑，产物 48.1 MB。
+- ✅ **编译通过**：run813（`1acc856`）15m51s、run814（`be47885`）15m48s、run815（`144bd1f`）14m06s、run817（`37799b2`，含 472）、run820（`44b0a0a`，含 473 + 标记门禁 + 474）14m47s、run821（`9a7df08`，含 475）19m51s、run825（`1ae2534`，含 476–479）16m56s、run826（`6ae6b2a`，含 480）19m49s，均 SUCCESS，R8 真跑，产物 48.1 MB。
 - ✅ **产物含本功能**：run820 / run821 的 APK 用 `scripts/verify_apk_markers.py` 跑出 **14/14 标记 ok**（原 10 条 + `ops_journal.jsonl` / `同步助手` / `清空所有工具授权` / `即将同步`），结构冒烟同时过：只有 `arm64-v8a`、21 个 so 里 8/8 必需齐、`classes.dex`+`classes2.dex`+`resources.arsc` 都在、48.1 MB 未超 80 MB 上限。另逐条在 dex 里搜到 6 条权限记录文案与 `同步已在进行中` / `没有待同步的操作` / `还没有记录到操作`。
 - ⚠️ **run818 / run819 红的原因（与本功能无关）**：`patch_batch355b_remote_terminal_emulator.py` 从 `raw.githubusercontent` 拉 Termux 源文件，网络抖一下就在 `open(SESSION)` 上抛 `FileNotFoundError`——异常体不走 `exit(1)→exit(0)` 的 warn-only 转换，于是整个构建红。474 已改成 raw + jsdelivr 双源、每源两轮、退避 4s，全挂时先写 `ci_diag_batch355b_remote.txt` 再干净失败。
 - ⚠️ **装机/运行时未验证**：CI runner 是 x86_64，APK 只有 arm64-v8a，跑不起来；30 分钟计时、被杀后补同步、真实 WebDAV 上传都需要在真机上手动确认（改一次设置或关一次权限 → 等 30 分钟 → 看 `ops/` 目录出现 `ops-*.json`）。
 - ⚠️ **单测是 advisory**：CI 里 `continue-on-error`，job 绿不等于测试跑过。
-- 476 / 477 的构建结果见 Actions 最新 `Build APK` run；未绿之前不往上面追加。
+- ✅ **产物含 478–480**：run826 的 APK 在 dex 里逐条搜到 `上次同步文件：` / `累计记录` / `上次同步：还没有同步过` / `编辑自定义主题` / `修改模型服务配置`，14 条结构标记全过（CI 侧 478 起是 15 条，多一条 `累计记录`）。
