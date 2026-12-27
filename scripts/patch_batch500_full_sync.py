@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# rh500: 同步助手不再只传"做了什么"，同一次同步里再传一份完整备份（含对话内容）。
-#  用户口径：传到 WebDAV 就是要包含对话，方便换设备/换手机能直接恢复。
+# rh500: 同步助手把"对话内容本身"一起传——不是只传一行"发送了一条消息"的记录，
+#  也不是每次把整库打成几十 MB 的备份包，而是按增量传：上次同步之后
+#  有变化的会话，带上它的消息正文，单轮有体积上限，剩下的下一轮接着传。
 import io
 import os
 import sys
@@ -8,6 +9,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 J = "app/src/main/java/me/rerere/rikkahub/data/ops/OpsJournal.kt"
 C = "app/src/main/java/me/rerere/rikkahub/ui/pages/backup/OpsSyncCard.kt"
+D = "app/src/main/java/me/rerere/rikkahub/data/db/dao/ConversationDAO.kt"
 W = "app/src/main/assets/whats_new.md"
 
 
@@ -29,105 +31,222 @@ def patch(path, pairs):
     print("PATCHED " + path)
 
 
-# 1) 常量
-P1 = ('''    private const val K_PAUSED = "paused_until"''',
-      '''    private const val K_PAUSED = "paused_until"
-    // rh500: 最近一次完整备份（含对话/设置/文件）在远端的名字与大小
-    private const val K_FULL_NAME = "last_full_name"
-    private const val K_FULL_SIZE = "last_full_size"''')
+# ---------------- 1) DAO：按 update_at 取"上次之后有变化"的会话头 ----------------
+DAO_ANCHOR = '''    @Query("SELECT id, assistant_id as assistantId, title, is_pinned as isPinned, create_at as createAt, update_at as updateAt, folder_id as folderId FROM conversationentity WHERE assistant_id = :assistantId AND parent_chat_id = '' ORDER BY is_pinned DESC, update_at DESC")'''
 
-# 2) Snapshot 字段
-P2 = ('''        // rh495: 暂停截止时刻，0 = 未暂停
+DAO_NEW = '''    /**
+     * rh500: 同步助手用——只取"上次同步之后有变化的会话头"，不把整库拉进内存。
+     * 按 update_at 升序，配合单轮体积上限一条条往里装，装到上限就停，
+     * 水位只推进到真正装进去的那条，剩下的下一轮继续，不会漏。
+     */
+    @Query("SELECT id, assistant_id as assistantId, title, update_at as updateAt FROM conversationentity WHERE update_at > :since ORDER BY update_at ASC LIMIT :limit")
+    suspend fun getChangedSince(since: Long, limit: Int = 200): List<ConversationChangeRow>
+
+''' + DAO_ANCHOR
+
+DAO_ROW = '''@Dao
+interface ConversationDAO {'''
+
+DAO_ROW_NEW = '''/** rh500: 增量同步用的会话头（只要 id / 标题 / 助手 / 更新时间）。 */
+data class ConversationChangeRow(
+    val id: String,
+    val assistantId: String,
+    val title: String,
+    val updateAt: Long,
+)
+
+@Dao
+interface ConversationDAO {'''
+
+patch(D, [(DAO_ROW, DAO_ROW_NEW), (DAO_ANCHOR, DAO_NEW)])
+
+# ---------------- 2) OpsJournal ----------------
+P1 = ('''    private const val K_NAME = "last_sync_name"''',
+      '''    private const val K_NAME = "last_sync_name"
+    // rh500: 对话内容的同步水位与累计条数（只按"真的传出去的那条会话"推进）
+    private const val K_CONV_AT = "convs_synced_at"
+    private const val K_CONV_COUNT = "convs_synced_count"
+    // rh500: 单轮对话内容的体积上限（一轮最多带这么多正文，剩下的下一轮接着传）
+    private const val MAX_CONV_BYTES = 3L * 1024L * 1024L
+    // rh500: 单个会话的正文上限，超了只带最后 40 条消息（正常会话碰不到）
+    private const val MAX_CONV_ONE_BYTES = 1024L * 1024L''')
+
+P2 = ('''    @Volatile private var pausedUntilMs = 0L''',
+      '''    @Volatile private var pausedUntilMs = 0L
+    // rh500: 对话内容同步到哪了（会话 updateAt 水位）与累计传了多少条会话
+    @Volatile private var convSyncedAt = 0L
+    @Volatile private var convSyncedCount = 0L''')
+
+P3 = ('''                if (pendingSince == 0L && lastSyncAt == 0L) {
+                    val p = prefs(ctx)
+                    pendingSince = p.getLong(K_PENDING, 0L)
+                    lastSyncAt = p.getLong(K_LAST, 0L)
+                }''',
+      '''                if (pendingSince == 0L && lastSyncAt == 0L) {
+                    val p = prefs(ctx)
+                    pendingSince = p.getLong(K_PENDING, 0L)
+                    lastSyncAt = p.getLong(K_LAST, 0L)
+                }
+                // rh500: 对话水位每次挂载都读回来，杀进程重启不会从头再传一遍
+                if (convSyncedAt == 0L || convSyncedCount == 0L) {
+                    val p = prefs(ctx)
+                    val at = p.getLong(K_CONV_AT, 0L)
+                    if (at > 0L && at <= System.currentTimeMillis()) convSyncedAt = at
+                    val cnt = p.getLong(K_CONV_COUNT, 0L)
+                    if (cnt > 0L) convSyncedCount = cnt
+                }''')
+
+P4 = ('''        // rh495: 暂停截止时刻，0 = 未暂停
         val pausedUntil: Long,
     )''',
       '''        // rh495: 暂停截止时刻，0 = 未暂停
         val pausedUntil: Long,
-        // rh500: 完整备份（含对话）最近的远端文件名与字节数
-        val lastFullName: String,
-        val lastFullBytes: Long,
+        // rh500: 对话内容同步到哪（0 = 还没同步过），一共传过多少条会话
+        val convSyncedAt: Long,
+        val convSyncedCount: Long,
     )''')
 
-# 3) snapshot 读取
-P3 = ('''            pausedUntil = pausedUntil(),
+P5 = ('''            pausedUntil = pausedUntil(),
         )''',
       '''            pausedUntil = pausedUntil(),
-            lastFullName = runCatching { prefs(context.applicationContext).getString(K_FULL_NAME, "").orEmpty() }
-                .getOrDefault(""),
-            lastFullBytes = runCatching { prefs(context.applicationContext).getLong(K_FULL_SIZE, 0L) }
-                .getOrDefault(0L),
+            convSyncedAt = convSyncedAt,
+            convSyncedCount = convSyncedCount,
         )''')
 
-# 4) 同步里加"完整包"
-P4 = ('''                    contentType = "application/json",
-                ).getOrThrow()''',
-      '''                    contentType = "application/json",
-                ).getOrThrow()
-                // rh500: 只传"做了什么"不够——同一次同步里再传一份完整备份：
-                // 数据库（所有对话与消息）、设置、附件都在里面，换设备能直接恢复。
-                val full = runCatching { uploadFullBundle(config, client, cutoff) }
-                full.exceptionOrNull()?.let { Log.w(TAG, "full bundle failed: " + it.message) }
-                val fullName = full.getOrNull()?.first ?: ""
-                val fullBytes = full.getOrNull()?.second ?: 0L''')
+P6 = ('''                val windowStart = if (pendingSince > 0L) pendingSince else todo.last().ts''',
+      '''                val windowStart = if (pendingSince > 0L) pendingSince else todo.last().ts
+                // rh500: 这一轮一起传出去的对话内容（增量：上次同步之后有变化的会话）
+                val conv = runCatching { collectConversations(convSyncedAt) }
+                    .getOrElse { e ->
+                        Log.w(TAG, "collect conversations failed: " + e.message)
+                        ConvBundle(JsonArray(emptyList()), 0, 0, convSyncedAt, 0)
+                    }''')
 
-# 5) 落盘
-P5 = ('''                    prefs(context.applicationContext).edit().putString(K_NAME, name).apply()''',
-      '''                    prefs(context.applicationContext).edit()
-                        .putString(K_NAME, name)
-                        .putString(K_FULL_NAME, fullName)
-                        .putLong(K_FULL_SIZE, fullBytes)
-                        .apply()''')
+P7 = ('''                    put("count", todo.size)''',
+      '''                    put("count", todo.size)
+                    // rh500: 不只是"做了什么"，这一轮的对话正文也在包里
+                    put("convCount", conv.conversations)
+                    put("messageCount", conv.messages)
+                    put("convSkipped", conv.skipped)
+                    put("conversations", conv.nodes)''')
 
-# 6) 完整包上传函数
-P6 = ('''    fun timestampText(ts: Long): String =''',
-      '''    /**
-     * rh500: 打一份完整备份（FULL 格式：数据库 + 设置 + 文件）放到 ops/ 下。
-     * 和手动备份用的是同一个 WebDavSync.prepareBackupFile，所以包是能恢复的那种，
-     * 不是自己编的自定义格式。文件传完就删，不在缓存里堆。
+P8 = ('''                    prefs(context.applicationContext).edit().putString(K_NAME, name).apply()''',
+      '''                    // rh500: 对话水位只推进到"真的传出去的那条会话"，不跟时钟走；
+                    // 单轮装不下时这里停在边界上，下一轮从边界继续，一条都不会漏。
+                    if (conv.conversations > 0) {
+                        convSyncedAt = maxOf(convSyncedAt, conv.lastUpdateAt)
+                        convSyncedCount += conv.conversations
+                        prefs(context.applicationContext).edit()
+                            .putLong(K_CONV_AT, convSyncedAt)
+                            .putLong(K_CONV_COUNT, convSyncedCount)
+                            .apply()
+                    }
+                    prefs(context.applicationContext).edit().putString(K_NAME, name).apply()''')
+
+P9 = ('''    fun timestampText(ts: Long): String =''',
+      '''    /** rh500: 一轮要带出去的对话内容。 */
+    private data class ConvBundle(
+        val nodes: JsonArray,
+        val conversations: Int,
+        val messages: Int,
+        val lastUpdateAt: Long,
+        val skipped: Int,
+    )
+
+    /**
+     * rh500: 单个会话正文超上限时只留最后 40 条消息。
+     * 消息列本来就是 JSON 数组（List<UIMessage>），这里按 JSON 解析后再截，
+     * 不做字符串切割——切字符串会把 JSON 弄坏，对面读不出来。
      */
-    private suspend fun uploadFullBundle(
-        config: me.rerere.rikkahub.data.datastore.WebDavConfig,
-        client: WebDavClient,
-        cutoff: Long,
-    ): Pair<String, Long> {
-        val sync = runCatching {
+    private fun trimMessages(raw: String): JsonElement {
+        val parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull()
+            ?: return JsonArray(emptyList())
+        val arr = parsed as? JsonArray ?: return parsed
+        if (raw.toByteArray(Charsets.UTF_8).size <= MAX_CONV_ONE_BYTES) return arr
+        return JsonArray(arr.takeLast(40))
+    }
+
+    /**
+     * rh500: 拉"上次同步之后有变化的会话"，连消息正文一起装成 JSON。
+     * 三条硬约束：① 只看 update_at > 水位，不重复传老内容；② 单轮有体积上限，
+     * 装不下就停在边界（水位不前进），下一轮接着传；③ 至少装一条，避免
+     * 一条会话就超过上限时水位永远原地不动、整轮同步卡死。
+     */
+    private suspend fun collectConversations(since: Long): ConvBundle {
+        val db = runCatching {
             org.koin.core.context.GlobalContext.get()
-                .get<me.rerere.rikkahub.data.sync.webdav.WebDavSync>()
-        }.getOrElse { error("完整备份组件不可用：${it.message}") }
-        val file = sync.prepareBackupFile(config)
-        try {
-            if (!file.exists() || file.length() <= 0L) error("完整备份打包为空")
-            val path = "ops/full-" + nameFmt.format(Instant.ofEpochMilli(cutoff)) + ".zip"
-            client.put(path = path, file = file, contentType = "application/zip").getOrThrow()
-            return path.substringAfterLast('/') to file.length()
-        } finally {
-            runCatching { file.delete() }
+                .get<me.rerere.rikkahub.data.db.AppDatabase>()
+        }.getOrElse { error("数据库不可用：" + it.message) }
+        val rows = db.conversationDao().getChangedSince(since)
+        if (rows.isEmpty()) return ConvBundle(JsonArray(emptyList()), 0, 0, since, 0)
+        val out = ArrayList<JsonElement>(rows.size)
+        var bytes = 0L
+        var msgs = 0
+        var lastAt = since
+        var skipped = 0
+        for (row in rows) {
+            val nodes = runCatching { db.messageNodeDao().getNodesOfConversation(row.id) }
+                .getOrDefault(emptyList())
+            val nodeArray = buildJsonArray {
+                nodes.sortedBy { it.nodeIndex }.forEach { n ->
+                    val trimmed = trimMessages(n.messages)
+                    add(
+                        buildJsonObject {
+                            put("index", n.nodeIndex)
+                            put("select", n.selectIndex)
+                            put("messages", trimmed)
+                        }
+                    )
+                }
+            }
+            val obj = buildJsonObject {
+                put("id", row.id)
+                put("title", row.title)
+                put("assistantId", row.assistantId)
+                put("updateAt", row.updateAt)
+                put("nodes", nodeArray)
+            }
+            val size = obj.toString().toByteArray(Charsets.UTF_8).size.toLong()
+            if (out.isNotEmpty() && bytes + size > MAX_CONV_BYTES) {
+                skipped = rows.size - out.size
+                break
+            }
+            out.add(obj)
+            bytes += size
+            msgs += nodeArray.sumOf { node ->
+                ((node as? JsonObject)?.get("messages") as? JsonArray)?.size ?: 0
+            }
+            lastAt = maxOf(lastAt, row.updateAt)
         }
+        return ConvBundle(JsonArray(out), out.size, msgs, lastAt, skipped)
     }
 
     fun timestampText(ts: Long): String =''')
 
-patch(J, [P1, P2, P3, P4, P5, P6])
+P10 = ('''import kotlinx.serialization.json.jsonObject''',
+       '''import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject''')
 
-# 7) 面板：读字段
+patch(J, [P10, P1, P2, P3, P4, P5, P6, P7, P8, P9])
+
+# ---------------- 3) 面板 ----------------
 C1 = ('''    val lastName = s?.lastName ?: ""''',
       '''    val lastName = s?.lastName ?: ""
-    // rh500: 完整备份（含对话）的远端文件与体积
-    val lastFullName = s?.lastFullName ?: ""
-    val lastFullBytes = s?.lastFullBytes ?: 0L''')
+    // rh500: 对话内容同步到哪、一共传过多少条会话
+    val convSyncedAt = s?.convSyncedAt ?: 0L
+    val convSyncedCount = s?.convSyncedCount ?: 0L''')
 
-C2 = ('''import me.rerere.rikkahub.data.ops.OpsJournal''',
-      '''import me.rerere.rikkahub.data.ops.OpsJournal
-import me.rerere.rikkahub.utils.fileSizeToString // rh500''')
-
-C3 = ('''            if (entries.isEmpty()) {
+C2 = ('''            if (entries.isEmpty()) {
                 Text(
                     text = "还没有记录到操作",''',
       '''            Text(
-                // rh500: 记录之外还有一份完整备份（含对话），这里把它的名字和大小摊开
-                text = if (lastFullName.isEmpty()) {
-                    "完整备份（含对话内容）：还没有传过"
+                // rh500: 说清楚"对话正文也在这包里"，而不是只同步一串"发送了消息"
+                text = if (convSyncedAt <= 0L) {
+                    "对话内容：还没有同步过（第一次同步会把现有会话一起带上）"
                 } else {
-                    "完整备份（含对话内容）：$lastFullName　" + lastFullBytes.fileSizeToString()
+                    "对话内容：已同步 $convSyncedCount 条会话，截至 ${OpsJournal.timestampText(convSyncedAt)}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -136,23 +255,22 @@ C3 = ('''            if (entries.isEmpty()) {
                 Text(
                     text = "还没有记录到操作",''')
 
-patch(C, [C1, C2, C3])
+patch(C, [C1, C2])
 
-# 8) 更新说明
+# ---------------- 4) 更新说明 ----------------
 ASSET_OLD = "- 每半小时自动打包一次，把这段时间还没上传的记录打成几 KB 的小文件，传到 WebDAV 的 ops 目录。只含时间、类型、一句话描述，不含密钥、不含完整路径、不含对话内容。"
-ASSET_NEW = ("- 每半小时自动同步一次：先传这一段还没上传的记录（几 KB，只有时间、类型、一句话描述，不含密钥、不含完整路径），"
-             "紧接着把一份完整备份一起传到 WebDAV 的 ops 目录——那份里有全部对话、设置和附件，换手机能直接拿它恢复。")
+ASSET_NEW = ("- 每半小时自动同步一次：除了这段时间的操作记录，还会把这段时间新增或改动过的对话正文一起传上去，"
+             "落在 WebDAV 的 ops 目录里。第一次同步会把现有会话一起带上；内容多的时候分几轮传完，不会漏。")
 ASSET_OLD2 = "- 备份包仍然只带最基本的东西，体积小；操作记录单独走那个几 KB 的小包。"
-ASSET_NEW2 = ("- 手动导出的备份包仍然只带最基本的东西，体积小；操作记录单独走那个几 KB 的小包；"
-              "而自动同步会额外把一份完整备份（含对话）放进 ops 目录。")
+ASSET_NEW2 = ("- 手动导出的备份包仍然只带最基本的东西，体积小；操作记录和本轮对话正文走那个独立的同步包，不塞进备份里。")
 ASSET_OLD3 = "3. 开着终端去删这个工作区，现在应该能删掉，不会报目录被占用。"
 ASSET_NEW3 = ("3. 开着终端去删这个工作区，现在应该能删掉，不会报目录被占用。\n"
-              "4. 去 WebDAV 的 ops 目录，除了 ops- 开头的小 JSON，还应该多一个 full- 开头的 zip，里面就是完整备份。")
+              "4. 发一句话，等半分钟点\"立即同步\"，去 WebDAV 的 ops 目录看那个 JSON：里面应该有 conversations，正文就在里面。")
 
 afull = os.path.join(ROOT, W)
 with io.open(afull, encoding="utf-8") as f:
     a = f.read()
-if "有全部对话、设置和附件" in a:
+if "对话正文一起传上去" in a:
     print("SKIP " + W)
 else:
     for old, new in ((ASSET_OLD, ASSET_NEW), (ASSET_OLD2, ASSET_NEW2), (ASSET_OLD3, ASSET_NEW3)):
