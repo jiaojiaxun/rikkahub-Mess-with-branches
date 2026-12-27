@@ -1,6 +1,6 @@
 ## Fork changelog (batch 1 onwards)
 
-480 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
+483 ordered patches sit on top of the agent layer. These are the ones a user can actually notice. This file is the long form; README.md carries the summary.
 
 ### Interface
 - **iOS 26 Liquid Glass skin** - pure white / black canvas, layered glass surfaces, iOS radius scale and large-title behaviour (batch390, 391).
@@ -53,6 +53,7 @@
 - The 30-minute table loop survives a single failure instead of dying for the rest of the process, and a long error body no longer stretches the card (476); custom-theme edits and provider-config edits are classified instead of falling back to the generic label (477).
 - **The panel stopped reading the disk on the main thread** - it used to parse the journal twice every 5 seconds while visible; one IO-thread snapshot now feeds the list, the pending count and the total, and the card also names the last file that reached WebDAV (478-480).
 - **A round can no longer get stuck open** - a deduplicated write no longer opens a window, an empty window is closed before the "nothing to sync" error instead of leaving the card on "即将同步" forever, and a successful sync resets the dedupe state so the same action right after it still gets recorded (479).
+- **Line-by-line review pass two** - the round-start reconcile no longer re-reads the whole journal on the main thread at every activity recreation; a cancelled sync now re-throws instead of being swallowed by `runCatching`; the sync watermark is the newest line actually uploaded, not the clock reading; the 400-line trim keeps every unsynced line (a round of 400+ actions could lose data) and writes through a temp file; reads are full-length instead of a 4096-row window; the panel's 5-second snapshot can no longer kill itself on one throw; truncation never splits an emoji (481). A hard cap of 2000 lines stops the journal growing without bound on a device that never configures WebDAV (482), and the post-upload re-read moved out of the lock while the snapshot reads the same full length as the sync path (483). The card's own count was also relabelled to say what it really counts - lines currently in the journal, not a lifetime total - and the post-manual-sync refresh can no longer throw out of the composition scope (484).
 
 ### Text and localization
 - **Chinese coverage reaches roughly 84 %** of visible strings, with 300+ entries filled across settings, local tools, OAuth and streaming (245, 246, 247, 248, 403).
