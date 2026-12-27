@@ -62,6 +62,9 @@ MARKERS = [
     ('ops sync pause button', '暂停自动同步'),
     ('ops sync paused copy', '自动同步暂停中'),
     ('files sheet scroll switch', '面板可上下滑动'),
+    # rh500: 同步里连完整备份（含对话）一起传
+    ('ops full backup copy', '完整备份（含对话内容）'),
+    ('ops full backup empty guard', '完整备份打包为空'),
     # rhOps486: 助手级开关 + 工作区级授权
     ('ops assistant tool on', '开启本地工具（'),
     ('ops assistant tool off', '关闭本地工具（'),
