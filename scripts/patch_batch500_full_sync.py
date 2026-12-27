@@ -39,8 +39,8 @@ DAO_NEW = '''    /**
      * 按 update_at 升序，配合单轮体积上限一条条往里装，装到上限就停，
      * 水位只推进到真正装进去的那条，剩下的下一轮继续，不会漏。
      */
-    @Query("SELECT id, assistant_id as assistantId, title, update_at as updateAt FROM conversationentity WHERE update_at > :since ORDER BY update_at ASC LIMIT :limit")
-    suspend fun getChangedSince(since: Long, limit: Int = 200): List<ConversationChangeRow>
+    @Query("SELECT id, assistant_id as assistantId, title, update_at as updateAt FROM conversationentity WHERE update_at > :since OR (update_at = :since AND id > :sinceId) ORDER BY update_at ASC, id ASC LIMIT :limit")
+    suspend fun getChangedSince(since: Long, sinceId: String, limit: Int = 200): List<ConversationChangeRow>
 
 ''' + DAO_ANCHOR
 
@@ -69,13 +69,17 @@ P1 = ('''    private const val K_NAME = "last_sync_name"''',
     // rh500: 单轮对话内容的体积上限（一轮最多带这么多正文，剩下的下一轮接着传）
     private const val MAX_CONV_BYTES = 3L * 1024L * 1024L
     // rh500: 单个会话的正文上限，超了只带最后 40 条消息（正常会话碰不到）
-    private const val MAX_CONV_ONE_BYTES = 1024L * 1024L''')
+    private const val MAX_CONV_ONE_BYTES = 1024L * 1024L
+    // rh500: 水位第二半——同一毫秒内按会话 id 继续往后取（批量导入时会话时间会完全相同）
+    private const val K_CONV_ID = "convs_synced_id"''')
 
 P2 = ('''    @Volatile private var pausedUntilMs = 0L''',
       '''    @Volatile private var pausedUntilMs = 0L
     // rh500: 对话内容同步到哪了（会话 updateAt 水位）与累计传了多少条会话
     @Volatile private var convSyncedAt = 0L
-    @Volatile private var convSyncedCount = 0L''')
+    @Volatile private var convSyncedCount = 0L
+    // rh500: 同一毫秒里的续取位置（会话 id）
+    @Volatile private var convSyncedId = ""''')
 
 P3 = ('''                if (pendingSince == 0L && lastSyncAt == 0L) {
                     val p = prefs(ctx)
@@ -94,6 +98,7 @@ P3 = ('''                if (pendingSince == 0L && lastSyncAt == 0L) {
                     if (at > 0L && at <= System.currentTimeMillis()) convSyncedAt = at
                     val cnt = p.getLong(K_CONV_COUNT, 0L)
                     if (cnt > 0L) convSyncedCount = cnt
+                    convSyncedId = p.getString(K_CONV_ID, "") ?: ""
                 }''')
 
 P4 = ('''        // rh495: 暂停截止时刻，0 = 未暂停
@@ -116,10 +121,10 @@ P5 = ('''            pausedUntil = pausedUntil(),
 P6 = ('''                val windowStart = if (pendingSince > 0L) pendingSince else todo.last().ts''',
       '''                val windowStart = if (pendingSince > 0L) pendingSince else todo.last().ts
                 // rh500: 这一轮一起传出去的对话内容（增量：上次同步之后有变化的会话）
-                val conv = runCatching { collectConversations(convSyncedAt) }
+                val conv = runCatching { collectConversations(convSyncedAt, convSyncedId) }
                     .getOrElse { e ->
                         Log.w(TAG, "collect conversations failed: " + e.message)
-                        ConvBundle(JsonArray(emptyList()), 0, 0, convSyncedAt, 0)
+                        ConvBundle(JsonArray(emptyList()), 0, 0, convSyncedAt, convSyncedId, 0)
                     }''')
 
 P7 = ('''                    put("count", todo.size)''',
@@ -135,9 +140,11 @@ P8 = ('''                    prefs(context.applicationContext).edit().putString(
                     // 单轮装不下时这里停在边界上，下一轮从边界继续，一条都不会漏。
                     if (conv.conversations > 0) {
                         convSyncedAt = maxOf(convSyncedAt, conv.lastUpdateAt)
+                        convSyncedId = conv.lastId
                         convSyncedCount += conv.conversations
                         prefs(context.applicationContext).edit()
                             .putLong(K_CONV_AT, convSyncedAt)
+                            .putString(K_CONV_ID, convSyncedId)
                             .putLong(K_CONV_COUNT, convSyncedCount)
                             .apply()
                     }
@@ -150,6 +157,7 @@ P9 = ('''    fun timestampText(ts: Long): String =''',
         val conversations: Int,
         val messages: Int,
         val lastUpdateAt: Long,
+        val lastId: String,
         val skipped: Int,
     )
 
@@ -168,21 +176,23 @@ P9 = ('''    fun timestampText(ts: Long): String =''',
 
     /**
      * rh500: 拉"上次同步之后有变化的会话"，连消息正文一起装成 JSON。
-     * 三条硬约束：① 只看 update_at > 水位，不重复传老内容；② 单轮有体积上限，
-     * 装不下就停在边界（水位不前进），下一轮接着传；③ 至少装一条，避免
-     * 一条会话就超过上限时水位永远原地不动、整轮同步卡死。
+     * 水位是"时间 + 会话 id"两段：只按时间大于取，同一毫秒里的其余会话会被整个漏掉；
+     * 只按时间前进又会被同一毫秒的一堆会话卡住原地打转（批量导入时时间完全相同）。
+     * 两段一起才是一个严格顺序：既不会漏，也不会卡住。
+     * 单轮有体积上限，装不下就停在边界（水位只到真正装进去的那条），下一轮接着传。
      */
-    private suspend fun collectConversations(since: Long): ConvBundle {
+    private suspend fun collectConversations(since: Long, sinceId: String): ConvBundle {
         val db = runCatching {
             org.koin.core.context.GlobalContext.get()
                 .get<me.rerere.rikkahub.data.db.AppDatabase>()
         }.getOrElse { error("数据库不可用：" + it.message) }
-        val rows = db.conversationDao().getChangedSince(since)
-        if (rows.isEmpty()) return ConvBundle(JsonArray(emptyList()), 0, 0, since, 0)
+        val rows = db.conversationDao().getChangedSince(since, sinceId)
+        if (rows.isEmpty()) return ConvBundle(JsonArray(emptyList()), 0, 0, since, sinceId, 0)
         val out = ArrayList<JsonElement>(rows.size)
         var bytes = 0L
         var msgs = 0
         var lastAt = since
+        var lastId = sinceId
         var skipped = 0
         for (row in rows) {
             val nodes = runCatching { db.messageNodeDao().getNodesOfConversation(row.id) }
@@ -209,9 +219,6 @@ P9 = ('''    fun timestampText(ts: Long): String =''',
             val size = obj.toString().toByteArray(Charsets.UTF_8).size.toLong()
             if (out.isNotEmpty() && bytes + size > MAX_CONV_BYTES) {
                 skipped = rows.size - out.size
-                // rh500: 停在边界时把水位退到这条的 1ms 之前——万一有两条会话的
-                // update_at 落在同一毫秒，也不会因为正好等于水位而被永久跳过。
-                if (lastAt < row.updateAt - 1) lastAt = row.updateAt - 1
                 break
             }
             out.add(obj)
@@ -219,14 +226,10 @@ P9 = ('''    fun timestampText(ts: Long): String =''',
             msgs += nodeArray.sumOf { node ->
                 ((node as? JsonObject)?.get("messages") as? JsonArray)?.size ?: 0
             }
-            lastAt = maxOf(lastAt, row.updateAt)
+            lastAt = row.updateAt
+            lastId = row.id
         }
-        // rh500: 一页刚好取满（后面可能还有）时同样退 1ms，分页边界不漏；
-        // 宁可下轮重发一条已传过的，也不能漏掉一条没传过的。
-        if (rows.size >= 200 && out.isNotEmpty() && lastAt >= rows.last().updateAt) {
-            lastAt = rows.last().updateAt - 1
-        }
-        return ConvBundle(JsonArray(out), out.size, msgs, lastAt, skipped)
+        return ConvBundle(JsonArray(out), out.size, msgs, lastAt, lastId, skipped)
     }
 
     fun timestampText(ts: Long): String =''')
