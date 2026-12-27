@@ -209,6 +209,9 @@ P9 = ('''    fun timestampText(ts: Long): String =''',
             val size = obj.toString().toByteArray(Charsets.UTF_8).size.toLong()
             if (out.isNotEmpty() && bytes + size > MAX_CONV_BYTES) {
                 skipped = rows.size - out.size
+                // rh500: 停在边界时把水位退到这条的 1ms 之前——万一有两条会话的
+                // update_at 落在同一毫秒，也不会因为正好等于水位而被永久跳过。
+                if (lastAt < row.updateAt - 1) lastAt = row.updateAt - 1
                 break
             }
             out.add(obj)
@@ -217,6 +220,11 @@ P9 = ('''    fun timestampText(ts: Long): String =''',
                 ((node as? JsonObject)?.get("messages") as? JsonArray)?.size ?: 0
             }
             lastAt = maxOf(lastAt, row.updateAt)
+        }
+        // rh500: 一页刚好取满（后面可能还有）时同样退 1ms，分页边界不漏；
+        // 宁可下轮重发一条已传过的，也不能漏掉一条没传过的。
+        if (rows.size >= 200 && out.isNotEmpty() && lastAt >= rows.last().updateAt) {
+            lastAt = rows.last().updateAt - 1
         }
         return ConvBundle(JsonArray(out), out.size, msgs, lastAt, skipped)
     }
