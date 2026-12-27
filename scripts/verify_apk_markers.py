@@ -41,8 +41,9 @@ MARKERS = [
     ('iOS theme switch', 'LocalIosTheme'),
     ('device model whitelist', '23117RK66C'),
     # resource names and UI strings live in resources.arsc, not in dex
-    ('assistant switch keeps chat', 'rh_switch_assistant_kept'),
-    ('assistant switch toast text', '当前对话保留'),
+    # rh497: 换助手改成"开新对话"，旧的两条文案已随行为一起去掉，这里跟着换
+    ('assistant switch new chat toast', '下开新对话'),
+    ('assistant switch failure toast', '新建对话失败：'),
     ('device profile verified copy', 'device_profile_verified'),
     # rhOps468-473: 操作日志 / 同步助手。四个标记分别落在日志本体、面板、
     # 权限开关记录和到点文案上：任意一环被 R8 或锚点丢失吃掉都会在这里翻红。
@@ -50,6 +51,35 @@ MARKERS = [
     ('ops sync assistant panel', '同步助手'),
     ('ops permission record', '清空所有工具授权'),
     ('ops due countdown copy', '即将同步'),
+    # rhOps478: 面板加了累计/已同步计数行，跟着一起盯
+    ('ops synced counter copy', '累计记录'),
+    # rhOps485: 会话重命名 / 删除会话 / 供应商增删 四条新文案
+    ('ops conversation rename', '重命名会话：'),
+    ('ops conversation delete', '删除会话：'),
+    ('ops provider add', '新增模型供应商：'),
+    ('ops provider remove', '删除模型供应商：'),
+    # rh495/496/497: 同步暂停、面板可滑动、换助手开新对话
+    ('ops sync pause button', '暂停自动同步'),
+    ('ops sync paused copy', '自动同步暂停中'),
+    ('files sheet scroll switch', '面板可上下滑动'),
+    # rhOps486: 助手级开关 + 工作区级授权
+    ('ops assistant tool on', '开启本地工具（'),
+    ('ops assistant tool off', '关闭本地工具（'),
+    ('ops workspace grant', '工作区工具授权免确认：'),
+    ('ops workspace ask', '工作区工具改为每次确认：'),
+    # rhOps487: 全局开关 + MCP 启停
+    ('ops global on', '打开开关：'),
+    ('ops global off', '关闭开关：'),
+    ('ops mcp on', '启用 MCP 服务：'),
+    ('ops mcp off', '停用 MCP 服务：'),
+    # rhOps488: 浏览器工具 / 插件 / 聊天皮肤 / 存储授权
+    ('ops browser tool', '开启浏览器工具：'),
+    ('ops chat skin', '开启聊天皮肤'),
+    ('ops storage grant', '授权存储目录：'),
+    # 插件管理页当前无导航入口（整条链被 R8 剥掉），记录保留但不作门禁
+    ('ops storage revoke', '系统撤销存储目录授权：'),
+    # rhOps490: 单张生成图的气泡大图 + 左下角下载按钮（contentDescription 字面量）
+    ('ops bubble save image', '保存图片'),
 ]
 
 # The APK ships arm64-v8a only; anything else means an ABI change slipped in.
