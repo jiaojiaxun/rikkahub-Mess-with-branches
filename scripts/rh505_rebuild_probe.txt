@@ -1,0 +1,8 @@
+rh505 rebuild probe
+
+run855 failed after 19 s in actions/setup-java@v5:
+  API rate limit exceeded for 20.163.192.213
+No patch script ran, no Kotlin compiled, so the rh504 code was never tested by CI.
+The 504 chain was replayed here from a clean checkout of 7297322 and produced a tree
+byte-identical to the local t504 tree for every touched source file.
+This commit only exists to retrigger the build.
