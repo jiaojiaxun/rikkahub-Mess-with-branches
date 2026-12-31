@@ -7,6 +7,9 @@ import io
 import os
 import sys
 
+GLYPH_CLOSED = '"' + chr(0x25B8) + '"'
+GLYPH_OPEN = '"' + chr(0x25BE) + '"'
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = "app/src/main/java/me/rerere/rikkahub/data/datastore/PreferencesStore.kt"
 T = "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesThemePage.kt"
@@ -27,7 +30,7 @@ def patch(path, pairs, marker="rh501"):
             print("ABORT " + path + " :: anchor count=" + str(n) + " :: " + old.strip().splitlines()[0][:70])
             sys.exit(1)
         text = text.replace(old, new, 1)
-    with io.open(full, "w", encoding="utf-8", newline="\n") as f:
+    with io.open(full, "w", encoding="utf-8", newline=chr(10)) as f:
         f.write(text)
     print("PATCHED " + path)
 
@@ -47,6 +50,7 @@ THEME_OLD = '''                    item(
                         headlineContent = { Text("吉祥物预览") },'''
 
 THEME_NEW = '''                    item(
+                        // rh501: 模型列表按种类折叠的开关，默认关。
                         headlineContent = { Text("模型列表按种类折叠") },
                         supportingContent = { Text("开启后模型列表按聊天 / 图片 / 嵌入分组，组标题可收起；聊天顶部的模型气泡旁会显示供应商") },
                         trailingContent = {
@@ -198,7 +202,7 @@ LOOP_NEW = '''        if (rhKindMode) {
                             modifier = Modifier.size(24.dp),
                         ) {
                             Text(
-                                text = if (kind.name in collapsedKindKeys) "\u25b8" else "\u25be",
+                                text = if (kind.name in collapsedKindKeys) %s else %s,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -262,7 +266,7 @@ LOOP_NEW = '''        if (rhKindMode) {
             }
         }
         (if (rhKindMode) emptyList<ProviderSetting>() else providers).fastForEach { providerSetting ->
-'''
+''' % (GLYPH_CLOSED, GLYPH_OPEN)
 
 # 3f) 底部供应商 chips 在种类模式下没有对应锚点，直接不显示（否则点了会跳错位置）
 CHIPS_OLD = '''    if (providers.isNotEmpty()) {
@@ -273,6 +277,21 @@ CHIPS_NEW = '''    // rh501: 种类分组下没有“供应商小标题”可跳
     if (providers.isNotEmpty() && !rhKindMode) {
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),'''
+
+# ---------------- 3g) 安装包标记：补 5 条 ----------------
+V = "scripts/verify_apk_markers.py"
+V_OLD = "    ('ops sync conversation fallback', '数据库不可用：')," + chr(10) + "]"
+
+V_NEW = V_OLD[:-1] + chr(10) + chr(10).join([
+    "    # rh501: 模型列表按种类折叠 + 聊天气泡旁的供应商小标",
+    "    ('kind fold settings row', '模型列表按种类折叠'),",
+    "    ('kind fold settings desc', '开启后模型列表按聊天 / 图片 / 嵌入分组'),",
+    "    ('kind fold badge hint', '聊天顶部的模型气泡旁会显示供应商'),",
+    "    ('kind fold prefs key', 'collapsedModelListKinds'),",
+    "    ('kind fold header key', 'kindheader:'),",
+]) + chr(10) + "]"
+
+patch(V, [(V_OLD, V_NEW)])
 
 # ---------------- 4) 更新说明 ----------------
 WHAT_OLD = '''# 这个版本更新了什么
