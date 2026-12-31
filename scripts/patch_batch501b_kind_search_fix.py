@@ -1,31 +1,15 @@
 #!/usr/bin/env python3
-# rh501b: 按种类折叠时，搜索要和原来的“按供应商”模式一样能搜到 API Key / BaseUrl，
-#   不只是供应商名——否则同一个搜索词在两种排列下结果不一样，属于功能回退。
-import io
-import os
+# rh501b（已停用）：这一支不再改任何文件，逻辑整体搬到 patch_batch505。
+#
+# 原因：CI 用 `ls scripts/patch_batch*.py | sort -V` 决定执行顺序，而 sort -V 把
+# "501b_kind_search_fix.py" 排在 "501_kind_fold.py" 之前（'b' 比 '_' 小）。于是
+# 501b 总是先跑、找不到 501 刚插进去的那段代码、ABORT，又被 warn-only 吞掉：
+# 从 run852 起每个包都少了「种类模式也能搜 API Key / BaseUrl」这一条，而标记表
+# 不覆盖它，绿灯完全看不出来。
+#
+# 现由 patch_batch505_kind_search_fix.py 在 501 之后执行，本文件保留为空操作，
+# 避免旧编号再插一手。
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-M = "app/src/main/java/me/rerere/rikkahub/ui/components/ai/ModelList.kt"
-
-OLD = """                                (rhQuery.isEmpty() ||
-                                    item.displayName.contains(rhQuery, true) ||
-                                    provider.name.contains(rhQuery, true))"""
-
-NEW = """                                (rhQuery.isEmpty() ||
-                                    item.displayName.contains(rhQuery, true) ||
-                                    rhProviderSearchExtras(provider).contains(rhQuery, true))"""
-
-full = os.path.join(ROOT, M)
-with io.open(full, encoding="utf-8") as f:
-    text = f.read()
-if "rh501b" in text:
-    print("SKIP " + M)
-    sys.exit(0)
-if text.count(OLD) != 1:
-    print("ABORT " + M + " :: anchor count=" + str(text.count(OLD)))
-    sys.exit(1)
-text = text.replace(OLD, "                                // rh501b: 搜索并入 API Key / BaseUrl，和按供应商模式一致\n" + NEW, 1)
-with io.open(full, "w", encoding="utf-8", newline=chr(10)) as f:
-    f.write(text)
-print("PATCHED " + M)
+print("SKIP rh501b (superseded by patch_batch505_kind_search_fix.py)")
+sys.exit(0)
