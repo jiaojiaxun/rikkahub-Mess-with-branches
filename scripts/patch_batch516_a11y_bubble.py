@@ -18,6 +18,7 @@ Two independent edits, each skipped safely if its file is not there:
 
 Ordering matters: CI applies patch_batch508 then 509 then this one, so anchors are
 matched after batch509 has already added weight/animateContentSize to the capsule.
+Runs with no arguments too (CI calls patch scripts with no argv), using cwd as root.
 '''
 import io
 import os
@@ -123,10 +124,7 @@ def patch_preview(root):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print('usage: patch_batch516_a11y_bubble.py <repo root>')
-        return 2
-    root = sys.argv[1]
+    root = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
     r1 = patch_bubble(root)
     r2 = patch_preview(root)
     print('a11y bubble: ' + r1)

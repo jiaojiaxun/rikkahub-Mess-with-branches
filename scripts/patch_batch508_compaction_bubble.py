@@ -220,21 +220,17 @@ PAGE_IMPORT_NEW = ('import androidx.compose.foundation.layout.fillMaxSize' + NL 
                    'import androidx.compose.ui.Alignment // rh508' + NL +
                    'import androidx.compose.ui.zIndex // rh508')
 
-PAGE_MOUNT_OLD = '        ) { innerPadding ->' + NL + '            ChatList('
-PAGE_MOUNT_NEW = '''        ) { innerPadding ->
-            // rh508: 后台压缩的小气泡。外层 Box 只做居中定位，没有任何手势修饰符，
-            // 不抢滚动和点击；zIndex 把它抬到消息列表之上，位置就在顶栏下方。
-            Box(
+PAGE_MOUNT_OLD = '            Box(modifier = Modifier.fillMaxSize()) {' + NL + '            ChatList('
+PAGE_MOUNT_NEW = '''            Box(modifier = Modifier.fillMaxSize()) {
+            // rh508: 后台压缩的小气泡。它不可点击、不吃手势，zIndex 让它压在消息列表之上，
+            // 位置就在顶栏下方居中，不铺满整行。
+            me.rerere.rikkahub.ui.components.ai.CompactionBubble(
+                conversationId = conversation.id,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(3f),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                me.rerere.rikkahub.ui.components.ai.CompactionBubble(
-                    conversationId = conversation.id,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
+                    .align(Alignment.TopCenter)
+                    .zIndex(3f)
+                    .padding(top = 6.dp),
+            )
             ChatList('''
 
 MARKERS_OLD = 'MARKERS = [' + NL
