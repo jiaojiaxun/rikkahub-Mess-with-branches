@@ -1,0 +1,3 @@
+probe build trigger: 这条分支只用来触发一次构建（并发组按 ref 隔离，避免被 fix/batch1 上的推送顶掉）。
+workflow 的 checkout 硬写在 fix/batch1，所以构建内容仍是 fix/batch1 的最新提交，不受本文件影响。
+可以随时删除本分支。
