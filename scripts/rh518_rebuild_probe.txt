@@ -1,0 +1,8 @@
+rh518 rebuild probe
+
+run874 (commit 571665a) failed after 3m41s in actions/setup-java@v5:
+  Java setup process failed due to: API rate limit exceeded for 3.42.157.135
+No patch script ran, no Kotlin compiled, so the rh518 code was never tested by CI.
+
+This file exists only to push a non-doc change so the workflow runs again.
+The same trick was used for rh505 (scripts/rh505_rebuild_probe.txt).
