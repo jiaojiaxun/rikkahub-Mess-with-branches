@@ -26,6 +26,15 @@ def patch_gradle(text):
     if "rh530RepoSigningActive" in text:
         return text, "already"
 
+    # rh530: 在 .kts 里 java 是 Gradle 的 java 扩展，写全名 java.util.Base64 会解析失败，
+    #   必须在文件顶部 import，正文里只用短名。
+    if "import java.security.KeyStore" not in text:
+        text = (
+            "import java.security.KeyStore" + chr(10)
+            + "import java.util.Base64" + chr(10)
+            + chr(10) + text
+        )
+
     precompute_lines = [
         "",
         "// rh530: 仓库自带的测试签名。同一个证书的包可以覆盖安装，聊天记录、供应商、",
@@ -36,10 +45,10 @@ def patch_gradle(text):
         "val rh530RepoSigningActive: Boolean = run {",
         "    if (!rh530RepoSigningB64.isFile) return@run false",
         "    runCatching {",
-        "        val decoded = java.util.Base64.getMimeDecoder().decode(rh530RepoSigningB64.readText())",
+        "        val decoded = Base64.getMimeDecoder().decode(rh530RepoSigningB64.readText())",
         "        rh530RepoKeystoreFile.parentFile?.mkdirs()",
         "        rh530RepoKeystoreFile.writeBytes(decoded)",
-        "        val ks = java.security.KeyStore.getInstance(" + chr(34) + "PKCS12" + chr(34) + ")",
+        "        val ks = KeyStore.getInstance(" + chr(34) + "PKCS12" + chr(34) + ")",
         "        rh530RepoKeystoreFile.inputStream().use { inner -> ks.load(inner, " + chr(34) + "rikkahub" + chr(34) + ".toCharArray()) }",
         "        ks.containsAlias(" + chr(34) + "rikkahub" + chr(34) + ")",
         "    }.getOrDefault(false)",
