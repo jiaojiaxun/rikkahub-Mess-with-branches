@@ -1,2 +1,2 @@
-probe build trigger #2: 分支 HEAD 已含 rh518d 编译修复，用独立并发组再拉一次构建。
+probe build trigger #3: fix/batch1 已含 rh518d（两处 Kotlin 编译错修复），再拉一次构建。
 checkout 硬写在 fix/batch1，本文件不参与构建。
