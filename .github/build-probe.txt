@@ -1,2 +1,2 @@
-probe build trigger #3: fix/batch1 已含 rh518d（两处 Kotlin 编译错修复），再拉一次构建。
+probe build trigger #4: fix/batch1 已含 rh517b/521/521b，用独立并发组拉一次构建，避开 fix/batch1 上的推送取消。
 checkout 硬写在 fix/batch1，本文件不参与构建。
