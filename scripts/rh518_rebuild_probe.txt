@@ -1,1 +1,1 @@
-rh518 probe #4: the only remaining compile error is ChatPage's duplicated imports (Conflicting import: Alignment); maxOf<Long> already lands from batch519. Local replay of HEAD: dedupe drops 2 duplicate import lines, second run SKIP (idempotent).
+rh518 probe #5: batch519's maxOf<Long> anchor missed in CI (line-shape dependent), so run 894 still failed on MergeDecisionApplier.kt:276. batch522 matches the expression only, not its line wrapping.
