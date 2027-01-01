@@ -28,7 +28,7 @@ QUOTE = chr(34)
 NULL_DESC = 'contentDescription = null'
 PLAIN_NULL = ', null'
 
-# (相对路径, 期望出现在 Icon 调用里的图标名, [描述, ...])
+# (相对路径, 期望出现在 Icon 调用里的图标名, [描述, ...], 可选邻近锚点)
 TABLE = [
     ('plugin/ui/PluginDetailPage.kt', 'HugeIcons.ArrowRight01', ['展开或收起']),
     ('ui/components/ai/ChatInput.kt', 'HugeIcons.FullScreen', ['全屏输入']),
@@ -39,6 +39,8 @@ TABLE = [
     ('ui/components/ui/ShareSheet.kt', 'HugeIcons.Share03', ['分享']),
     ('ui/components/ui/TTSController.kt', 'HugeIcons.Pause', ['播放或暂停朗读']),
     ('ui/pages/assistant/detail/AssistantMemoryPage.kt', 'HugeIcons.Add01', ['新建记忆']),
+    ('ui/pages/assistant/detail/AssistantMemoryPage.kt', 'HugeIcons.Add01', ['新建记忆'], 'memoryDialogState.open(AssistantMemory(0,'),
+    ('ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt', 'HugeIcons.View', ['显示或隐藏密码']),
     ('ui/pages/assistant/detail/AssistantMemoryPage.kt', 'HugeIcons.PencilEdit01', ['编辑记忆']),
     ('ui/pages/assistant/detail/AssistantPromptPage.kt', 'HugeIcons.Refresh03', ['恢复默认消息模板']),
     ('ui/pages/assistant/detail/AssistantPromptPage.kt', 'HugeIcons.Cancel01', ['删除这条预设消息']),
