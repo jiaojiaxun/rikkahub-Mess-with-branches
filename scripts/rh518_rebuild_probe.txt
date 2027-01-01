@@ -1,1 +1,1 @@
-rh518 probe #5: batch519's maxOf<Long> anchor missed in CI (line-shape dependent), so run 894 still failed on MergeDecisionApplier.kt:276. batch522 matches the expression only, not its line wrapping.
+rh518 probe #6: the TYPE_INTERSECTION error was arrayOf's reified T, not maxOf's. batch523 pins arrayOf<Any?> and prints the site as a world-readable annotation.
