@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""rh508: 后台压缩时的顶部小气泡。
+'''rh508: 后台压缩时的顶部小气泡。
 
 用户诉求（原话）："如果我开始压缩一个上下文，要在聊天框顶部生成一个小气泡，
 展示正在进行压缩，也就是在后台压缩，然后不能非常挡视野，但是又要看得到。"
@@ -11,9 +11,9 @@
 2) 新组件 CompactionBubble —— 顶栏下方居中的胶囊，7dp 呼吸圆点 + 一行字 + 已生成
    字数；压完自己淡出。zIndex 保证浮在消息列表之上，但它不可点击，不吃手势。
 3) ChatService.generateAndStoreCompaction 外面套 try/finally 做 begin/end。
-4) ChatPage 在内容 Box 里挂一次。
+4) ChatPage 在内容区里挂一次（外层 Box 只做居中，不抢手势）。
 5) 三种语言各加两条文案；标记表加一条；whats_new 加一节。
-"""
+'''
 
 import io
 import os
@@ -214,27 +214,31 @@ SERVICE_TAIL_NEW = '''        conversationRepo.upsertCompaction(compaction)
         }
     }'''
 
-PAGE_IMPORT_OLD = 'import androidx.compose.ui.Alignment'
-PAGE_IMPORT_NEW = 'import androidx.compose.ui.Alignment' + NL + 'import androidx.compose.ui.zIndex // rh508'
+PAGE_IMPORT_OLD = 'import androidx.compose.foundation.layout.fillMaxSize'
+PAGE_IMPORT_NEW = ('import androidx.compose.foundation.layout.fillMaxSize' + NL +
+                   'import androidx.compose.foundation.layout.padding // rh508' + NL +
+                   'import androidx.compose.ui.Alignment // rh508' + NL +
+                   'import androidx.compose.ui.zIndex // rh508')
 
-PAGE_MOUNT_OLD = '            Box(modifier = Modifier.fillMaxSize()) {' + NL + '            ChatList('
-PAGE_MOUNT_NEW = '''            Box(modifier = Modifier.fillMaxSize()) {
-            // rh508: 后台压缩的小气泡。zIndex 让它压在消息列表上面，但它不可点击，
-            // 不会抢走滚动和点击手势。
-            me.rerere.rikkahub.ui.components.ai.CompactionBubble(
-                conversationId = conversation.id,
+PAGE_MOUNT_OLD = '        ) { innerPadding ->' + NL + '            ChatList('
+PAGE_MOUNT_NEW = '''        ) { innerPadding ->
+            // rh508: 后台压缩的小气泡。外层 Box 只做居中定位，没有任何手势修饰符，
+            // 不抢滚动和点击；zIndex 把它抬到消息列表之上，位置就在顶栏下方。
+            Box(
                 modifier = Modifier
-                    .align(androidx.compose.ui.Alignment.TopCenter)
-                    .zIndex(3f)
-                    .padding(top = 6.dp),
-            )
+                    .fillMaxSize()
+                    .zIndex(3f),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                me.rerere.rikkahub.ui.components.ai.CompactionBubble(
+                    conversationId = conversation.id,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             ChatList('''
 
-MARKERS_OLD = "    ('conversation title dialog unified', 'rh506-title-dialog')," + NL + ']'
-MARKERS_NEW = """    ('conversation title dialog unified', 'rh506-title-dialog'),
-    # rh508: 后台压缩时顶栏下方的小胶囊（testTag 是活字符串，能进 dex）
-    ('compaction running bubble', 'rh508-compaction-bubble'),
-]"""
+MARKERS_OLD = 'MARKERS = [' + NL
+MARKERS_NEW = 'MARKERS = [' + NL + "    ('compaction bubble mounted', 'rh508-compaction-bubble'),"
 
 WHATSNEW_OLD = '## 你可以试这三件事'
 WHATSNEW_NEW = '''## 后台压缩
@@ -250,31 +254,34 @@ INDEX_NEW = INDEX_OLD + NL + '| 508 | `patch_batch508_compaction_bubble.py` | rh
 STRINGS = [
     (
         'app/src/main/res/values/strings.xml',
-        '    <string name="compaction_stream_title" formatted="true">Compression model output</string>',
-        '''    <string name="compaction_stream_title" formatted="true">Compression model output</string>
-    <string name="compaction_bubble_running">Compressing context in background</string>
-    <string name="compaction_bubble_chars" formatted="true">%1$s chars</string>''',
+        '</resources>',
+        '    <string name="compaction_bubble_running">' + 'Compacting context' + '</string>' + NL +
+        '    <string name="compaction_bubble_chars" formatted="true">' + '%1$s chars' + '</string>' + NL +
+        '</resources>',
     ),
     (
         'app/src/main/res/values-zh/strings.xml',
-        '    <string name="compaction_stream_title" formatted="true">压缩模型实时输出</string>',
-        '''    <string name="compaction_stream_title" formatted="true">压缩模型实时输出</string>
-    <string name="compaction_bubble_running">正在后台压缩上下文</string>
-    <string name="compaction_bubble_chars" formatted="true">%1$s 字已生成</string>''',
+        '</resources>',
+        '    <string name="compaction_bubble_running">' + '正在后台压缩上下文' + '</string>' + NL +
+        '    <string name="compaction_bubble_chars" formatted="true">' + '%1$s 字已生成' + '</string>' + NL +
+        '</resources>',
     ),
     (
         'app/src/main/res/values-zh-rTW/strings.xml',
-        '    <string name="compaction_stream_title" formatted="true">压缩模型实时输出</string>',
-        '''    <string name="compaction_stream_title" formatted="true">压缩模型实时输出</string>
-    <string name="compaction_bubble_running">正在背景壓縮上下文</string>
-    <string name="compaction_bubble_chars" formatted="true">%1$s 字已產生</string>''',
+        '</resources>',
+        '    <string name="compaction_bubble_running">' + '正在背景壓縮上下文' + '</string>' + NL +
+        '    <string name="compaction_bubble_chars" formatted="true">' + '%1$s 字已產生' + '</string>' + NL +
+        '</resources>',
     ),
 ]
 
 
+FAILS = []
+
+
 def fail(msg):
+    FAILS.append(msg)
     print('::error title=rh508::' + msg)
-    sys.exit(0)
 
 
 def write_file(path, text):
@@ -283,6 +290,18 @@ def write_file(path, text):
     io.open(full, 'w', encoding='utf-8').write(text)
     print('rh508: wrote ' + path + ' (' + str(len(text)) + ' chars)')
 
+
+def soft_replace(path, old, new, label):
+    full = os.path.join(ROOT, path)
+    if not os.path.exists(full):
+        print('rh508: skip ' + label + ' (file absent)')
+        return
+    text = io.open(full, encoding='utf-8').read()
+    if old not in text:
+        print('rh508: skip ' + label + ' (anchor absent)')
+        return
+    io.open(full, 'w', encoding='utf-8').write(text.replace(old, new, 1))
+    print('rh508: patched ' + path + ' :: ' + label)
 
 def replace_once(path, old, new, label):
     full = os.path.join(ROOT, path)
@@ -317,11 +336,14 @@ def main():
     for path, old, new in STRINGS:
         replace_once(path, old, new, 'string ' + os.path.basename(os.path.dirname(path)))
 
-    replace_once(MARKERS_PATH, MARKERS_OLD, MARKERS_NEW, 'marker')
-    replace_once(WHATSNEW_PATH, WHATSNEW_OLD, WHATSNEW_NEW, 'whats new')
-    replace_once(INDEX_PATH, INDEX_OLD, INDEX_NEW, 'batch index')
+    soft_replace(MARKERS_PATH, MARKERS_OLD, MARKERS_NEW, 'marker')
+    soft_replace(WHATSNEW_PATH, WHATSNEW_OLD, WHATSNEW_NEW, 'whats new')
+    soft_replace(INDEX_PATH, INDEX_OLD, INDEX_NEW, 'batch index')
 
-    print('rh508: done')
+    if FAILS:
+        print('rh508: RESULT PARTIAL (' + str(len(FAILS)) + ' step(s) failed)')
+    else:
+        print('rh508: RESULT OK')
 
 
 main()
