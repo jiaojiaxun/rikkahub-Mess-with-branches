@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""batch515：给"读屏只能念按钮"的图标按钮补上无障碍名字。
+'''batch515：给“读屏只能念按钮”的图标按钮补上无障碍名字。
 
 来源：docs/tools/audit_a11y.py 的 A1 规则（IconButton 家族里所有 Icon 的描述都是 null、
 块内既没有文本也没有 semantics），逐条人工核对过上下文后写下用途。
 
 只做一件事：把 Icon(...) 里的 null 描述换成中文字符串常量。
-- 不改布局、不改行为、不加 id，因此不存在"看起来修好了但其实变了行为"的风险；
+- 不改布局、不改行为、不加 id，因此不存在“看起来修好了但其实变了行为”的风险；
 - 描述串里不放引号、反斜杠、换行，避免破坏 Kotlin 语法。
 
 定位为什么不用死行号：这条链上先跑的补丁会改同一批文件（比如 patch_chat_ui_tools.py
-动 ChatInput.kt），行号会漂。所以每条都带"期望的图标名"，在该文件里找"图标名匹配 +
-描述为 null"的第一个 Icon；找不到就报 FAIL 跳过，绝不硬改。宁可少改一处，也不把
-"删除"的描述贴到"分享"上。
+动 ChatInput.kt），行号会漂。所以每条都带“期望的图标名”，在该文件里找“图标名匹配 +
+描述为 null”的第一个 Icon；找不到就报 FAIL 跳过，绝不硬改。宁可少改一处，也不把
+“删除”的描述贴到“分享”上。
 
 用法: python3 patch_batch515_a11y_labels.py <仓库根>
-"""
+'''
 
 import io
 import os
@@ -39,7 +39,6 @@ TABLE = [
     ('ui/components/ui/ShareSheet.kt', 'HugeIcons.Share03', ['分享']),
     ('ui/components/ui/TTSController.kt', 'HugeIcons.Pause', ['播放或暂停朗读']),
     ('ui/pages/assistant/detail/AssistantMemoryPage.kt', 'HugeIcons.Add01', ['新建记忆']),
-    ('ui/pages/assistant/detail/AssistantMemoryPage.kt', 'HugeIcons.Add01', ['新建记忆']),
     ('ui/pages/assistant/detail/AssistantMemoryPage.kt', 'HugeIcons.PencilEdit01', ['编辑记忆']),
     ('ui/pages/assistant/detail/AssistantPromptPage.kt', 'HugeIcons.Refresh03', ['恢复默认消息模板']),
     ('ui/pages/assistant/detail/AssistantPromptPage.kt', 'HugeIcons.Cancel01', ['删除这条预设消息']),
@@ -53,7 +52,6 @@ TABLE = [
     ('ui/pages/extensions/PromptPage.kt', 'HugeIcons.Cancel01', ['取消删除']),
     ('ui/pages/extensions/PromptPage.kt', 'HugeIcons.ArrowDown01', ['收起']),
     ('ui/pages/extensions/PromptPage.kt', 'HugeIcons.Cancel01', ['移除这个关键词']),
-    ('ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt', 'HugeIcons.View', ['显示或隐藏密码']),
     ('ui/pages/imggen/ImgGenPage.kt', 'HugeIcons.Tools', ['生成设置']),
     ('ui/pages/log/LogPage.kt', 'HugeIcons.Delete01', ['清空日志']),
     ('ui/pages/setting/SettingMcpPage.kt', 'HugeIcons.FileImport', ['导入 MCP 配置']),
@@ -71,6 +69,7 @@ TABLE = [
     ('ui/pages/setting/SettingProviderDetailPage.kt', 'HugeIcons.Cancel01', ['取消']),
     ('ui/pages/setting/SettingProviderDetailPage.kt', 'HugeIcons.Cancel01', ['取消删除']),
     ('ui/pages/setting/SettingProviderPage.kt', 'HugeIcons.DragDropHorizontal', ['拖动排序']),
+    ('ui/pages/setting/SettingProviderPage.kt', 'HugeIcons.FileImport', ['导入'], 'showImportDialog = true'),
     ('ui/pages/setting/SettingSpeechPage.kt', 'HugeIcons.DragDropHorizontal', ['拖动排序']),
     ('ui/pages/setting/SettingSpeechPage.kt', 'HugeIcons.DragDropHorizontal', ['拖动排序']),
     ('ui/pages/setting/SettingTTSPage.kt', 'HugeIcons.DragDropHorizontal', ['拖动排序']),
@@ -99,7 +98,7 @@ def block_end(text, paren_pos):
 
 
 def icon_spans(text):
-    """返回所有 Icon(...) 调用的 (起始, 结束, 块文本)，跳过 IconButton 之类。"""
+    '''返回所有 Icon(...) 调用的 (起始, 结束, 块文本)，跳过 IconButton 之类。'''
     out = []
     pos = 0
     while True:
