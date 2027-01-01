@@ -1,15 +1,1 @@
-rh518 rebuild probe
-
-run874 (571665a) failed in actions/setup-java@v5: API rate limit exceeded for 3.42.157.135.
-run876 (1ecf9e3) failed for real: :app:compileReleaseKotlin
-  - MergeDecisionApplier.kt#L271-278  No value passed for parameter 'whereArgs'
-    (SupportSQLiteDatabase has no 4-arg update; it is update(table, values, where, args) on
-     android.database.sqlite.SQLiteDatabase only)
-  - BackupMergeScanner.kt#L69-70  NON_LOCAL_SUSPENSION_POINT
-    (Sequence.mapNotNull / firstOrNull are not inline, so a suspend call inside them does not compile)
-Both are fixed by scripts/patch_batch518d_merge_compile_fix.py (commit 3d7e43f).
-run879 (3d7e43f) was cancelled by the a11y retarget pushes before it compiled anything,
-so the fix has never been compiled by CI.
-
-This file exists only to push a non-doc change so the workflow runs again.
-Same trick as scripts/rh505_rebuild_probe.txt.
+rh518 probe #3: 518c fixed (markers anchor + per-file write). Local clean-tree replay of the whole chain: 533 scripts, 0 non-zero, chk518 39/39, chk501/502/503/504/506/508 all green.

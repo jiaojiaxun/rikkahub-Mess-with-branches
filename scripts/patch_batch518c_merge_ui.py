@@ -38,7 +38,8 @@ def read(path):
     return io.open(path, encoding='utf-8').read()
 
 def write(path, text):
-    io.open(path, 'w', encoding='utf-8', newline=chr(10)).write(text)
+    with io.open(path, 'w', encoding='utf-8', newline=chr(10)) as handle:
+        handle.write(text)
 
 def replace_once(text, old, new, tag):
     n = text.count(old)
@@ -178,10 +179,14 @@ def patch_vm(text):
 # ----------------------------------------------------------------- 9. 包内标记
 
 def patch_markers(text):
-    old = "    ('markdown platform import', '## 🤖 助手')," + NL + "]"
-    new = ("    ('markdown platform import', '## 🤖 助手')," + NL +
+    # 锚点必须是列表头。早先钉在"某一条已存在条目 + 右方括号"上，结果每来一个
+    # 新批次往列表尾追加标记，这个锚点就失配一次，补丁正文也就一次都写不进去。
+    if 'rh518-merge-branch' in text:
+        return text
+    old = 'MARKERS = [' + NL
+    new = ('MARKERS = [' + NL +
            "    # rh518: 备份合并把分支与无关对话分开处理（testTag 是活字符串，能进 dex）" + NL +
-           "    ('merge branch semantics', 'rh518-merge-branch')," + NL + "]")
+           "    ('merge branch semantics', 'rh518-merge-branch')," + NL)
     return replace_once(text, old, new, 'markers.entry')
 
 
@@ -218,14 +223,20 @@ def main():
         print('SKIP rh518c (already applied)')
         sys.exit(0)
 
+    # 每改完一个文件就落盘。原来写的是"五个都成功才统一写盘"，于是包内标记
+    # 那一处锚点一旦失配，前面已经算好的确认页与批量按钮就被整段丢弃，
+    # CI 上表现为"只有一条 ::error，界面一个字没变"。
     texts[RESTORER] = patch_restorer(texts[RESTORER])
+    write(RESTORER, texts[RESTORER])
     texts[DIALOG] = patch_dialog(texts[DIALOG])
+    write(DIALOG, texts[DIALOG])
     texts[VM] = patch_vm(texts[VM])
+    write(VM, texts[VM])
     texts[MARKERS] = patch_markers(texts[MARKERS])
-    texts[BATCHES], texts[WHATSNEW] = patch_docs(texts[BATCHES], texts[WHATSNEW])
-
-    for path, text in texts.items():
-        write(path, text)
+    write(MARKERS, texts[MARKERS])
+    done_batches, done_whats = patch_docs(texts[BATCHES], texts[WHATSNEW])
+    write(BATCHES, done_batches)
+    write(WHATSNEW, done_whats)
 
     print('RESULT:OK rh518c applied')
     print('  restorer -> tolerant settings decode')
