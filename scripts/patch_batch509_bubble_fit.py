@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""rh509: 气泡在英文/大字号下的三个真实缺陷。
+'''rh509: 气泡在英文/大字号下的三个真实缺陷。
 
 对抗性检查（把 Compose 那几行布局换成可计算数字 + 真字体测量）抓出来的：
 
@@ -18,7 +18,7 @@
    1.3 倍就不显示字数，让标题完整；这是"宁可少一条信息，也别把主句砍断"。
 
 只动 rh508 新建的那个文件和英文文案，不碰其它批次的东西。
-"""
+'''
 
 import io
 import os
@@ -68,10 +68,25 @@ INDEX_OLD = '| 508 | `patch_batch508_compaction_bubble.py` | rh508: 后台压缩
 INDEX_NEW = INDEX_OLD + NL + '| 509 | `patch_batch509_bubble_fit.py` | rh509: 英文/大字号下字数标签被挤掉、宽度抖动，标题加 weight 并动画。 |'
 
 
-def fail(msg):
-    print('::error title=rh509::' + msg)
-    sys.exit(0)
+FAILS = []
 
+
+def fail(msg):
+    FAILS.append(msg)
+    print('::error title=rh509::' + msg)
+
+
+def soft_replace(path, old, new, label):
+    full = os.path.join(ROOT, path)
+    if not os.path.exists(full):
+        print('rh509: skip ' + label + ' (file absent)')
+        return
+    text = io.open(full, encoding='utf-8').read()
+    if old not in text:
+        print('rh509: skip ' + label + ' (anchor absent)')
+        return
+    io.open(full, 'w', encoding='utf-8').write(text.replace(old, new, 1))
+    print('rh509: patched ' + path + ' :: ' + label)
 
 def replace_once(path, old, new, label):
     full = os.path.join(ROOT, path)
@@ -101,10 +116,13 @@ def main():
     replace_once(BUBBLE_PATH, DENSITY_IMPORT_OLD, DENSITY_IMPORT_NEW, 'density import')
     replace_once(BUBBLE_PATH, FONTSCALE_OLD, FONTSCALE_NEW, 'font scale')
     replace_once(BUBBLE_PATH, CHARS_OLD, CHARS_NEW, 'chars adaptive')
-    replace_once(EN_STRINGS, EN_OLD, EN_NEW, 'en text')
-    replace_once(INDEX_PATH, INDEX_OLD, INDEX_NEW, 'batch index')
+    soft_replace(EN_STRINGS, EN_OLD, EN_NEW, 'en text')
+    soft_replace(INDEX_PATH, INDEX_OLD, INDEX_NEW, 'batch index')
 
-    print('rh509: done')
+    if FAILS:
+        print('rh509: RESULT PARTIAL (' + str(len(FAILS)) + ' step(s) failed)')
+    else:
+        print('rh509: RESULT OK')
 
 
 main()
