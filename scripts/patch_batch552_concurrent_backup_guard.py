@@ -11,6 +11,10 @@
   1. WebDavSync.kt 顶层加 AtomicBoolean 闸门，prepareBackupFile 的 try 首句 CAS，finally 里必定释放；
   2. 归档时间戳 yyyyMMdd_HHmmss -> yyyyMMdd_HHmmss_SSS。
 
+修正记录
+  上一版把 `// rh552` 贴在 `ofPattern("...")` 后面，右括号被注释掉，编译直接报 Syntax error: Expecting ')'。
+  现在注释独立成行，并加了 chk552 C9 扫"注释吃掉未闭合括号"这类错误。
+
 铁律：本文件零反斜杠；双跑必须全 SKIP。
 """
 
@@ -46,7 +50,13 @@ EDITS = [
     (
         'timestamp',
         'DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")',
-        'DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS") // ' + MARK,
+        'DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")',
+    ),
+    (
+        'timestamp-note',
+        '        val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))',
+        '        // ' + MARK + ': 归档名精确到毫秒，同秒两次导出不再撞名' + NL
+        + '        val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))',
     ),
     (
         'cas',
