@@ -318,7 +318,8 @@ ABOUT_STATE_INSERT = ABOUT_STATE_ANCHOR + '''
     val rh541Gate = me.rerere.rikkahub.data.contentgate.AdultContentGate
     var rh541On by remember { mutableStateOf(rh541Gate.isEnabled(context)) }'''
 
-ABOUT_ITEM_ANCHOR = '                            headlineContent = { Text(stringResource(R.string.about_page_version)) },'
+ABOUT_ITEM_ANCHOR = '''                            headlineContent = { Text(stringResource(R.string.about_page_version)) },
+                        )'''
 ABOUT_ITEM_INSERT = ABOUT_ITEM_ANCHOR + '''
                         // rh541: 点图标开关成人内容拦截
                         item(
