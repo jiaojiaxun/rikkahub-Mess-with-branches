@@ -107,9 +107,10 @@ def replace_once(text, old, new, where):
 
 
 def main():
-    if len(sys.argv) < 2:
-        fail('usage: patch_batch539_import_migration_guard.py <tree_root> [--dry]')
-    root = sys.argv[1]
+    # CI 里是 `python3 scripts/patch_batchNNN_*.py` 无参跑、cwd 就是仓库根；
+    # 本地验证时显式传树根。两种都必须能跑，否则补丁链静默跳过。
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    root = args[0] if args else os.getcwd()
     dry = '--dry' in sys.argv
 
     db_path = os.path.join(root, DB)
