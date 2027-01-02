@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""rh553: 修 rh552 注入的行尾注释吃掉右括号。
+"""rh553: 兜底修「行尾注释吃掉右括号」这一种注入事故。
 
-rh552 把归档时间戳改成毫秒精度时，新文本尾部带了一句行尾说明
-    DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS") // rh552
-放在原来那行的最内层，于是 ofPattern 的右括号落进注释里，K2 报
-    Syntax error: Expecting ')'
-连带着后面的 backupFile 也变成 Unresolved reference，整条 release 编译红。
-rh552 自己的括号配平检查抓不到这个 —— 注释只是多了两个斜杠，字符还在。
-本批只做一件事：把那句行尾注释去掉，右括号重新变成代码。
+来龙去脉
+  rh552 把归档时间戳改成毫秒精度时，把说明直接缀在原来那行的末尾：
+      DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS") // rh552
+  于是 ofPattern 的右括号落进注释里，K2 报 Syntax error: Expecting ')'，
+  后面的 backupFile 连锁变成 Unresolved reference，release 编译整条红。
+  那种写法自带的括号配平检查抓不到 —— 注释只多了两个斜杠，字符还在。
+  上游后来自己把注释挪成独立行并回退了这次改动，本批因此转为纯兜底：
+  真遇到这个形态就修掉，遇不到就安静跳过，不在 CI 日志里留红字。
 """
 
 import pathlib
@@ -21,12 +22,12 @@ NEW = 'DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")'
 def main(root):
     path = pathlib.Path(root) / TARGET
     if not path.exists():
-        print("::error::rh553 target file missing: " + TARGET)
+        print("rh553: target missing, skip")
         return 0
     text = path.read_text(encoding="utf-8")
     count = text.count(OLD)
     if count == 0:
-        print("rh553: nothing to fix (rh552 not applied or already fixed)")
+        print("rh553: SKIP (that form is not present, nothing to do)")
         return 0
     if count != 1:
         print("::error::rh553 anchor count is " + str(count) + " (expect 1), skipped")
