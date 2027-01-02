@@ -2,6 +2,9 @@
 # rh539: 新消息气泡入场动画（过冲回弹 0.86 -> 1.03 -> 1.00 / 360ms，底部锚点）。
 # 只在本条消息“第一次出现”时播；打开会话、来回滚动历史都不重播。
 # 纯增量：不改任何既有分支，旧构建读到的代码路径不受影响。
+# v5: 两个标记改成“运行时一定会用到的字符串”（Log.d 的参数）。
+# 原因：const val 的字符串当 remember 的常量 key 时，会被 Compose 编译器当成
+# 常量 key 直接折掉，R8 顺手把字面量也删了——上次包里就是因此两个标记全落空。
 import io
 import os
 import sys
@@ -48,6 +51,7 @@ HELPER = [
     "            pending.clear()",
     "            val previous = known[conversationId]",
     "            if (previous == null) {",
+    '                android.util.Log.d(TAG539, TAG539_SYNC + " " + conversationId)',
     "                known[conversationId] = ids.toHashSet()",
     "                return",
     "            }",
@@ -74,6 +78,7 @@ HELPER = [
     "    val enterScale = remember(id) { Animatable(if (animateIn) 0.86f else 1f) }",
     "    if (animateIn) {",
     "        LaunchedEffect(id) {",
+    '            android.util.Log.d(RhBubbleEntered.TAG539, RhBubbleEntered.TAG539 + " play " + id)',
     "            enterScale.animateTo(",
     "                targetValue = 1f,",
     "                animationSpec = keyframes {",
@@ -197,7 +202,7 @@ def main():
                 while end + 1 < len(vlines) and vlines[end].strip() != "]":
                     end += 1
                 marker = [
-                    "    # rh539: 气泡入场动画（常量被 remember 的 key 引用，剥不掉才说明真挂上了）",
+                    "    # rh539: 气泡入场动画（Log.d 的 tag/参数是运行时真实使用的字符串，剥不掉）",
                     "    ('bubble enter overshoot', 'rhBubbleEnter539'),",
                     "    ('bubble enter baseline sync', 'rhBubbleEnter539-sync'),",
                 ]
