@@ -13,8 +13,8 @@
 旧消息当初没存模型名快照，被删模型的原标签无法还原，这里回退到助手身份兜底。
 
 用法
-  python3 patch_batch564_deleted_model_header_fallback.py <tree_root>          # 真打
-  python3 patch_batch564_deleted_model_header_fallback.py <tree_root> --dry    # 只校验锚点
+  python3 patch_batch564_deleted_model_header_fallback.py [tree_root] [--dry]
+  不传 tree_root 时用当前目录（CI 重放即无参调用）。
 """
 
 import io
@@ -50,9 +50,7 @@ def replace_once(text, old, new, where):
 
 
 def main():
-    if len(sys.argv) < 2:
-        fail('usage: patch_batch564_deleted_model_header_fallback.py <tree_root> [--dry]')
-    root = sys.argv[1]
+    root = sys.argv[1] if sys.argv[1:] and not sys.argv[1].startswith('--') else os.getcwd()
     dry = '--dry' in sys.argv
 
     avatar_path = os.path.join(root, AVATAR)
