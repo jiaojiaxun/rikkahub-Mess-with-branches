@@ -8,11 +8,12 @@
 3. 「设置 -> 关于」页点那个 18 禁图标也能开关，默认开启。
 
 稳定性设计（为什么不会把聊天聊坏）：
-- 检测只挂在 sendMessage 一个入口，命中就 return，完全不进生成管道；
+- 检测只挂在 sendMessage 与 editMessage 两个入口，命中就 return，完全不进生成管道；
 - 词表保守（明确的词根，不做正则、不做模糊匹配），宁漏不误伤整片聊天；
 - 开关用独立 SharedPreferences，不碰 DataStore / SettingsStore 的结构；
 - 命中后把原文留在卡片上并可一键复制：拦截不该顺手吞掉用户刚打的字；
-- 新增文件 + 四处插入 + 九条文案，任何一步失败只记账不中断（CI 把 exit 1 改成了 exit 0）。
+- 聊天页以外的入口（浏览器小窗/定时/子代理/Web 路由）用 Toast 兑底，绝不静默丢消息；
+- 新增文件 + 五处插入 + 十条文案，任何一步失败只记账不中断（CI 把 exit 1 改成了 exit 0）。
 '''
 
 import io
@@ -36,10 +37,14 @@ GATE_KT = '''package me.rerere.rikkahub.data.contentgate
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.rikkahub.R
 
 /**
  * rh541: 成人内容拦截。
@@ -136,12 +141,26 @@ object AdultContentGate {
         return null
     }
 
+    /**
+     * 命中时补一句 Toast：sendMessage 还有别的调用方（浏览器小窗、定时任务、
+     * 子代理、Web 路由），那些场景聊天页不在前台，只靠卡片会变成「发了没反应」。
+     * Toast 必须回主线程，否则后台线程调用会直接崩。
+     */
+    private fun notifyBlocked(context: Context) {
+        val app = context.applicationContext
+        val text = app.getString(R.string.rh541_gate_toast)
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** 命中返回 true，调用方直接 return：这条消息不发，也不进生成管道。 */
     fun blockIfNeeded(context: Context, parts: List<UIMessagePart>): Boolean {
         if (!isEnabled(context)) return false
         val raw = textOf(parts)
         val hit = matchedKeyword(raw) ?: return false
         blockedState.value = BlockedHit(hit, raw.trim())
+        notifyBlocked(context)
         return true
     }
 }
@@ -332,6 +351,7 @@ ABOUT_ITEM_INSERT = ABOUT_ITEM_ANCHOR + '''
 STR_EN = '''    <string name="rh541_gate_title">This message was blocked</string>
     <string name="rh541_gate_body">It looks like adult content, so it was not sent and no reply was generated. Your next normal message goes through as usual.</string>
     <string name="rh541_gate_kept" formatted="true">What you typed: %1$s</string>
+    <string name="rh541_gate_toast">Blocked: adult content</string>
     <string name="rh541_gate_copy">Copy text</string>
     <string name="rh541_gate_ok">Got it</string>
     <string name="rh541_gate_disable">Turn this off</string>
@@ -343,6 +363,7 @@ STR_EN = '''    <string name="rh541_gate_title">This message was blocked</string
 STR_ZH = '''    <string name="rh541_gate_title">这条内容被拦下了</string>
     <string name="rh541_gate_body">它包含成人内容，本次没有发送，也没有生成回复。下一条正常消息照常可以发。</string>
     <string name="rh541_gate_kept" formatted="true">你刚才打的：%1$s</string>
+    <string name="rh541_gate_toast">已拦下：含成人内容，这条没有发出去</string>
     <string name="rh541_gate_copy">复制原文</string>
     <string name="rh541_gate_ok">知道了</string>
     <string name="rh541_gate_disable">关闭这个功能</string>
