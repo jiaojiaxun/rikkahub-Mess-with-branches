@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""rh565 下载断点续传（Range）+ 下完的长度校验。
+"""rh565 下载断点续传（Range）+ 下完的长度校验。（含修正：补 io.ktor.client.request.header 导入）
 
 问题：备份包动辄几十 MB，网一断就得从 0 重下；而且下载被截断时，
 旧代码照样报 success —— 用户得到一个坏 ZIP，恢复时才炸。
@@ -27,6 +27,10 @@ CLIENT = 'app/src/main/java/me/rerere/rikkahub/data/sync/webdav/WebDavClient.kt'
 
 IMPORT_ANCHOR = 'import java.io.File'
 IMPORT_NEW = IMPORT_ANCHOR + NL + 'import java.io.FileOutputStream // ' + MARK
+
+# 这一行是 CI 抓出来的：HttpRequestBuilder.header 是 ktor 的扩展函数，本文件原本只导了 headers{}
+KTOR_ANCHOR = 'import io.ktor.client.request.headers'
+KTOR_NEW = 'import io.ktor.client.request.header // ' + MARK + NL + KTOR_ANCHOR
 
 OLD = NL.join([
     '            httpClient.prepareRequest(url) {',
@@ -123,6 +127,7 @@ def main():
         return
 
     text = replace_once(text, IMPORT_ANCHOR, IMPORT_NEW, 'import')
+    text = replace_once(text, KTOR_ANCHOR, KTOR_NEW, 'import-ktor-header')
     text = replace_once(text, OLD, NEW, 'download-body')
     text = replace_once(text, TAIL_ANCHOR, TAIL_NEW, 'length-check')
 
