@@ -92,7 +92,7 @@ NEW_INDEX_FN = NL.join([
     '            // rh546: 状态戳记的是"索引对应的会话内容版本"，自愈用它判断谁落后',
     '            db.execSQL(',
     '                "INSERT OR REPLACE INTO message_fts_state(conversation_id, stamped_at) VALUES (?, ?)",',
-    '                arrayOf(conversationId, conversation.updateAt.toEpochMilli())',
+    '                arrayOf<Any?>(conversationId, conversation.updateAt.toEpochMilli())',
     '            )',
     '            db.setTransactionSuccessful()',
     '        } finally {',
