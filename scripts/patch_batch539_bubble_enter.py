@@ -100,7 +100,7 @@ HELPER = [
 SYNC_CALL = [
     "    // rhBubbleEnter539: 条目数量变化时同步一次基准，只有新出现的 id 会被标成待播放。",
     "    remember(conversation.id, displayGroups.size, RhBubbleEntered.TAG539_SYNC) {",
-    "        RhBubbleEntered.sync(conversation.id, displayGroups.map { it.id.toString() })",
+    "        RhBubbleEntered.sync(conversation.id.toString(), displayGroups.map { it.id.toString() })",
     "    }",
 ]
 
